@@ -47,6 +47,8 @@ namespace Kruzic.GameSDK.Editor
             EditorGUILayout.Space(10);
             DrawDataManagement();
             EditorGUILayout.Space(10);
+            DrawInvites();
+            EditorGUILayout.Space(10);
             DrawActions();
 
             EditorGUILayout.EndScrollView();
@@ -61,6 +63,30 @@ namespace Kruzic.GameSDK.Editor
                 MessageType.Info
             );
             EditorGUILayout.Space(5);
+        }
+
+        private string joinSecret = "";
+
+        private void DrawInvites()
+        {
+            EditorGUILayout.LabelField("Pozivi prijatelja", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("Grupa igre (SetJoinable):", EditorStyles.miniLabel);
+            EditorGUILayout.HelpBox(string.IsNullOrEmpty(KruzicMockServer.LastParty) ? "Igra nije otvorila grupu." : KruzicMockServer.LastParty, MessageType.None);
+            joinSecret = EditorGUILayout.TextField("Join secret", joinSecret);
+
+            EditorGUI.BeginDisabledGroup(!Application.isPlaying || string.IsNullOrEmpty(joinSecret));
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Prihvaćen poziv (OnJoin)")) KruzicMockServer.SimulateJoin(joinSecret, false);
+            if (GUILayout.Button("Pokretanje iz poziva")) KruzicMockServer.SimulateJoin(joinSecret, true);
+            EditorGUILayout.EndHorizontal();
+            EditorGUI.EndDisabledGroup();
+
+            EditorGUI.BeginDisabledGroup(!Application.isPlaying);
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("OnPause")) KruzicMockServer.SimulatePause();
+            if (GUILayout.Button("OnResume")) KruzicMockServer.SimulateResume();
+            EditorGUILayout.EndHorizontal();
+            EditorGUI.EndDisabledGroup();
         }
 
         private void DrawUserSettings()

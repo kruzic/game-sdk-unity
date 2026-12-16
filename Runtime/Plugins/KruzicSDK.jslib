@@ -34,11 +34,23 @@ var KruzicSDKPlugin = {
 
             window.addEventListener('message', function(event) {
                 var data = event.data;
-                if (!data || data.type !== 'RESPONSE') return;
+                if (typeof data === 'string') {
+                    try { data = JSON.parse(data); } catch (e) { return; }
+                }
+                if (!data || (data.type !== 'RESPONSE' && data.type !== 'EVENT')) return;
 
                 var unity = KruzicState.getUnityInstance();
                 if (!unity) {
                     console.error('[Kruzic SDK] Cannot forward response - Unity instance not found');
+                    return;
+                }
+
+                if (data.type === 'EVENT') {
+                    // Unity expects data as a JSON string, like responses
+                    unity.SendMessage('KruzicSDK', 'OnEventReceived', JSON.stringify({
+                        event: data.event,
+                        data: data.data !== undefined ? JSON.stringify(data.data) : null
+                    }));
                     return;
                 }
 
