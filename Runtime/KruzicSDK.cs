@@ -93,22 +93,27 @@ namespace Kruzic.GameSDK
         private readonly Dictionary<int, Action<SDKResponse>> _pendingRequests = new Dictionary<int, Action<SDKResponse>>();
         private const float REQUEST_TIMEOUT = 10f;
 
-        private int SendRequest(string type, object payload, Action<SDKResponse> callback)
+        private int SendRequest(string type, object payload, Action<SDKResponse> callback, float timeout = REQUEST_TIMEOUT)
+        {
+            return SendRawRequest(type, payload != null ? JsonUtility.ToJson(payload) : "", callback, timeout);
+        }
+
+        // JsonUtility can't write null objects, so some payloads are written by hand
+        private int SendRawRequest(string type, string payloadJson, Action<SDKResponse> callback, float timeout = REQUEST_TIMEOUT)
         {
             int requestId = _nextRequestId++;
-            string payloadJson = payload != null ? JsonUtility.ToJson(payload) : "";
 
             _pendingRequests[requestId] = callback;
-            StartCoroutine(TimeoutRequest(requestId));
+            StartCoroutine(TimeoutRequest(requestId, timeout));
 
             KruzicSendMessage(type, requestId, payloadJson);
 
             return requestId;
         }
 
-        private IEnumerator TimeoutRequest(int requestId)
+        private IEnumerator TimeoutRequest(int requestId, float timeout)
         {
-            yield return new WaitForSeconds(REQUEST_TIMEOUT);
+            yield return new WaitForSecondsRealtime(timeout);
 
             if (_pendingRequests.ContainsKey(requestId))
             {
@@ -153,6 +158,195 @@ namespace Kruzic.GameSDK
             {
                 Logger.Error($"Failed to parse response: {e.Message}. JSON: {jsonResponse}");
             }
+        }
+
+        // Called from JavaScript: { event, data } the platform sends unasked
+        public void OnEventReceived(string jsonEvent)
+        {
+            try
+            {
+                var e = JsonUtility.FromJson<SDKEvent>(jsonEvent);
+                if (e == null) return;
+                switch (e.@event)
+                {
+                    case "JOIN":
+                        var join = string.IsNullOrEmpty(e.data) ? null : JsonUtility.FromJson<JoinData>(e.data);
+                        if (!string.IsNullOrEmpty(join?.joinSecret)) _onJoin?.Invoke(join.joinSecret);
+                        break;
+                    case "PAUSE":
+                        var pause = string.IsNullOrEmpty(e.data) ? null : JsonUtility.FromJson<PauseData>(e.data);
+                        OnPause?.Invoke(pause?.reason);
+                        break;
+                    case "RESUME":
+                        OnResume?.Invoke();
+                        break;
+                    case "FRIENDS_PRESENCE_CHANGED":
+                        OnFriendsPresenceChanged?.Invoke(ParseArray<FriendPresence>(e.data));
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Failed to handle event: {ex.Message}. JSON: {jsonEvent}");
+            }
+        }
+
+        private static T[] ParseArray<T>(string json)
+        {
+            if (string.IsNullOrEmpty(json) || json == "null") return new T[0];
+            return JsonUtility.FromJson<ArrayWrapper<T>>("{\"items\":" + json + "}").items ?? new T[0];
+        }
+
+        #endregion
+
+        #region Friends, Presence & Invites
+
+        private Action<string> _onJoin;
+        private bool _pendingJoinRequested;
+        private string[] _capabilities;
+
+        /// <summary>
+        /// Tajna grupe kada igrač prihvati poziv ili uđe kod prijatelja, uključujući
+        /// poziv kojim je igra pokrenuta: platforma ga čuva dok se ne prijavite na ovaj događaj.
+        /// </summary>
+        public event Action<string> OnJoin
+        {
+            add
+            {
+                _onJoin += value;
+                if (_pendingJoinRequested) return;
+                _pendingJoinRequested = true;
+                SendRequest("GET_PENDING_JOIN", null, (response) =>
+                {
+                    if (!response.success || string.IsNullOrEmpty(response.data) || response.data == "null") return;
+                    var join = JsonUtility.FromJson<JoinData>(response.data);
+                    if (!string.IsNullOrEmpty(join?.joinSecret)) _onJoin?.Invoke(join.joinSecret);
+                });
+            }
+            remove { _onJoin -= value; }
+        }
+
+        /// <summary>Platforma je prekrila igru: "menu", "background" ili "invite". Pauzirajte i utišajte.</summary>
+        public event Action<string> OnPause;
+
+        /// <summary>Igra je ponovo vidljiva.</summary>
+        public event Action OnResume;
+
+        /// <summary>
+        /// Status prijatelja kada se promeni, ako ga platforma sama javlja
+        /// (Supports("presence-events")); inače pozovite GetFriendsPresence povremeno.
+        /// </summary>
+        public event Action<FriendPresence[]> OnFriendsPresenceChanged;
+
+        /// <summary>
+        /// Da li platforma podržava funkciju: "invites", "events", "friends", "presence", "presence-events".
+        /// Starije verzije aplikacije vraćaju false za pozive.
+        /// </summary>
+        public void Supports(string feature, Action<bool> callback)
+        {
+            if (_capabilities != null)
+            {
+                callback?.Invoke(Array.IndexOf(_capabilities, feature) >= 0);
+                return;
+            }
+            SendRequest("GET_CAPABILITIES", null, (response) =>
+            {
+                _capabilities = response.success ? ParseArray<string>(response.data) : new string[0];
+                callback?.Invoke(Array.IndexOf(_capabilities, feature) >= 0);
+            });
+        }
+
+        /// <summary>
+        /// Potpisan token (JWT) prijavljenog igrača za server vaše igre; null za goste.
+        /// </summary>
+        public void GetIdToken(Action<string> callback)
+        {
+            SendRequest("GET_ID_TOKEN", null, (response) =>
+            {
+                if (!response.success) Logger.Error($"GetIdToken failed: {response.error}");
+                var data = response.success && !string.IsNullOrEmpty(response.data)
+                    ? JsonUtility.FromJson<TokenResponse>(response.data)
+                    : null;
+                callback?.Invoke(string.IsNullOrEmpty(data?.token) ? null : data.token);
+            });
+        }
+
+        /// <summary>Prijatelji prijavljenog igrača; prazno za goste.</summary>
+        public void GetFriends(Action<Friend[]> callback)
+        {
+            SendRequest("GET_FRIENDS", null, (response) =>
+            {
+                if (!response.success) Logger.Error($"GetFriends failed: {response.error}");
+                callback?.Invoke(response.success ? ParseArray<Friend>(response.data) : new Friend[0]);
+            });
+        }
+
+        /// <summary>Status svih prijatelja; prazno za goste.</summary>
+        public void GetFriendsPresence(Action<FriendPresence[]> callback)
+        {
+            SendRequest("GET_FRIENDS_PRESENCE", null, (response) =>
+            {
+                if (!response.success) Logger.Error($"GetFriendsPresence failed: {response.error}");
+                callback?.Invoke(response.success ? ParseArray<FriendPresence>(response.data) : new FriendPresence[0]);
+            });
+        }
+
+        /// <summary>Opis statusa za prijatelje ("Dan 12 · Niš"), do 64 znaka; null ga briše.</summary>
+        public void SetRichPresence(string text)
+        {
+            SendRequest("SET_RICH_PRESENCE", new RichPresencePayload { text = text ?? "" }, null);
+        }
+
+        /// <summary>
+        /// Objavljuje grupu u koju prijatelji mogu da uđu. Pozovite ponovo kada se
+        /// promeni broj igrača; ClearJoinable zatvara grupu. Za goste ne radi ništa.
+        /// </summary>
+        public void SetJoinable(JoinableParty party, Action<bool> callback = null)
+        {
+            if (party == null)
+            {
+                ClearJoinable(callback);
+                return;
+            }
+            SendRequest("SET_JOINABLE", new SetJoinablePayload { party = party }, (response) =>
+            {
+                if (!response.success) Logger.Error($"SetJoinable failed: {response.error}");
+                callback?.Invoke(response.success);
+            });
+        }
+
+        /// <summary>Zatvara grupu (npr. kada počne meč).</summary>
+        public void ClearJoinable(Action<bool> callback = null)
+        {
+            SendRawRequest("SET_JOINABLE", "{\"party\":null}", (response) => callback?.Invoke(response.success));
+        }
+
+        /// <summary>
+        /// Otvara listu prijatelja platforme za slanje poziva. Vraća koliko je
+        /// prijatelja pozvano (-1 ako nije uspelo). Igra nikada ne šalje pozive sama.
+        /// </summary>
+        public void OpenInviteDialog(Action<int> callback = null)
+        {
+            // The player picks friends for as long as they like
+            SendRequest("OPEN_INVITE_DIALOG", null, (response) =>
+            {
+                if (!response.success)
+                {
+                    Logger.Error($"OpenInviteDialog failed: {response.error}");
+                    callback?.Invoke(-1);
+                    return;
+                }
+                var data = JsonUtility.FromJson<InvitedResponse>(response.data);
+                callback?.Invoke(data?.invited ?? 0);
+            }, 600f);
+        }
+
+        /// <summary>
+        /// true dok runda traje: platforma čuva pozive i obaveštenja za kraj runde (false).
+        /// </summary>
+        public void SetGameplayActive(bool active)
+        {
+            SendRequest("SET_GAMEPLAY_ACTIVE", new GameplayActivePayload { active = active }, null);
         }
 
         #endregion
@@ -525,6 +719,95 @@ namespace Kruzic.GameSDK
         public bool success;
         public string data;
         public string error;
+    }
+
+    [Serializable]
+    internal class SDKEvent
+    {
+        public string @event;
+        public string data;
+    }
+
+    [Serializable]
+    internal class ArrayWrapper<T>
+    {
+        public T[] items;
+    }
+
+    [Serializable]
+    internal class JoinData
+    {
+        public string joinSecret;
+    }
+
+    [Serializable]
+    internal class PauseData
+    {
+        public string reason;
+    }
+
+    [Serializable]
+    internal class TokenResponse
+    {
+        public string token;
+    }
+
+    [Serializable]
+    internal class InvitedResponse
+    {
+        public int invited;
+    }
+
+    [Serializable]
+    internal class RichPresencePayload
+    {
+        public string text;
+    }
+
+    [Serializable]
+    internal class GameplayActivePayload
+    {
+        public bool active;
+    }
+
+    [Serializable]
+    internal class SetJoinablePayload
+    {
+        public JoinableParty party;
+    }
+
+    /// <summary>Prijatelj igrača; id je isti kao GetUserId().</summary>
+    [Serializable]
+    public class Friend
+    {
+        public string id;
+        public string username;
+        public string avatarUrl;
+    }
+
+    /// <summary>Status prijatelja: "online", "in_game", "away" ili "offline".</summary>
+    [Serializable]
+    public class FriendPresence
+    {
+        public string id;
+        public string state;
+        public string gameId;
+        public string details;
+    }
+
+    /// <summary>Grupa (soba) u koju prijatelji mogu da uđu.</summary>
+    [Serializable]
+    public class JoinableParty
+    {
+        /// <summary>ID sobe u vašoj igri, 1-64 znaka; niko ga ne vidi.</summary>
+        public string partyId;
+        public int size = 1;
+        /// <summary>Kapacitet, od size do 100.</summary>
+        public int maxSize = 2;
+        /// <summary>Dobija ga igra prijatelja kroz OnJoin; 1-256 znakova bez razmaka.</summary>
+        public string joinSecret;
+        /// <summary>"invite" (samo pozvani) ili "friends" (i prijatelji bez poziva).</summary>
+        public string joinable = "invite";
     }
 
     [Serializable]

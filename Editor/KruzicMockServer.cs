@@ -144,6 +144,46 @@ namespace Kruzic.GameSDK.Editor
                         responseData = HandleDeleteUserData(payload, out success, out error);
                         break;
 
+                    case "GET_CAPABILITIES":
+                        responseData = "[\"friends\",\"presence\",\"invites\",\"events\"]";
+                        break;
+
+                    case "GET_ID_TOKEN":
+                        // Unsigned stand-in: a real server's verifyKruzicToken rejects it
+                        responseData = isUserSignedIn ? "{\"token\":\"dev-unsigned-token\"}" : "{\"token\":null}";
+                        break;
+
+                    case "GET_FRIENDS":
+                        responseData = isUserSignedIn
+                            ? "[{\"id\":\"dev-friend-1\",\"username\":\"prijatelj_1\",\"avatarUrl\":null},{\"id\":\"dev-friend-2\",\"username\":\"prijatelj_2\",\"avatarUrl\":null}]"
+                            : "[]";
+                        break;
+
+                    case "GET_FRIENDS_PRESENCE":
+                        responseData = isUserSignedIn
+                            ? "[{\"id\":\"dev-friend-1\",\"state\":\"in_game\",\"gameId\":\"dev-game\",\"details\":\"Nivo 3\"},{\"id\":\"dev-friend-2\",\"state\":\"offline\",\"gameId\":null,\"details\":null}]"
+                            : "[]";
+                        break;
+
+                    case "SET_RICH_PRESENCE":
+                    case "SET_GAMEPLAY_ACTIVE":
+                        responseData = "{\"success\":true}";
+                        break;
+
+                    case "SET_JOINABLE":
+                        LastParty = payload;
+                        responseData = "{\"success\":true}";
+                        break;
+
+                    case "OPEN_INVITE_DIALOG":
+                        responseData = "{\"invited\":1}";
+                        break;
+
+                    case "GET_PENDING_JOIN":
+                        responseData = pendingJoin != null ? "{\"joinSecret\":\"" + pendingJoin + "\"}" : null;
+                        pendingJoin = null;
+                        break;
+
                     default:
                         success = false;
                         error = $"Unknown message type: {type}";
@@ -335,6 +375,37 @@ namespace Kruzic.GameSDK.Editor
             string json = JsonUtility.ToJson(container);
             PlayerPrefs.SetString(MOCK_DATA_KEY, json);
             PlayerPrefs.Save();
+        }
+
+        /// <summary>Last SET_JOINABLE payload, shown in the mock window.</summary>
+        public static string LastParty { get; private set; }
+        private static string pendingJoin;
+
+        /// <summary>As if a friend accepted an invite. Held until the game subscribes to OnJoin.</summary>
+        public static void SimulateJoin(string joinSecret, bool atLaunch)
+        {
+            if (atLaunch)
+            {
+                pendingJoin = joinSecret;
+                return;
+            }
+            SendEvent("JOIN", "{\"joinSecret\":\"" + joinSecret + "\"}");
+        }
+
+        public static void SimulatePause() => SendEvent("PAUSE", "{\"reason\":\"menu\"}");
+        public static void SimulateResume() => SendEvent("RESUME", null);
+
+        private static void SendEvent(string name, string data)
+        {
+            var e = new MockEvent { @event = name, data = data };
+            KruzicSDK.Instance.OnEventReceived(JsonUtility.ToJson(e));
+        }
+
+        [System.Serializable]
+        private class MockEvent
+        {
+            public string @event;
+            public string data;
         }
 
         private static void SendResponse(int requestId, bool success, string data, string error)

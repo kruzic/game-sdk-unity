@@ -168,6 +168,51 @@ KruzicSDK.Instance.ListData((keys) =>
 });
 ```
 
+### Prijatelji i status
+
+```csharp
+var sdk = KruzicSDK.Instance;
+sdk.GetIdToken(token => SendToMyServer(token));          // null za goste
+sdk.GetFriends(friends => ShowFriends(friends));         // Friend[]
+sdk.GetFriendsPresence(list => ShowPresence(list));      // FriendPresence[]
+sdk.SetRichPresence("Dan 12 · Niš");                     // do 64 znaka, null briše
+sdk.OnFriendsPresenceChanged += list => ShowPresence(list); // kada platforma sama javlja promene
+```
+
+### Pozivi prijatelja
+
+Igra javlja da je igrač u grupi; Kružić crta listu prijatelja, šalje poziv
+(važi 5 minuta) i igri prijatelja predaje tajnu grupe. Igra nikada ne šalje
+pozive sama.
+
+```csharp
+sdk.Supports("invites", ok => inviteButton.SetActive(ok)); // starije verzije aplikacije nemaju pozive
+
+sdk.SetJoinable(new JoinableParty {
+    partyId = room.Id, size = 1, maxSize = 4,
+    joinSecret = room.Code,  // 1-256 znakova bez razmaka; vidi ga svako koga pozovete
+    joinable = "friends"     // "invite" (podrazumevano) ili "friends"
+});
+inviteButton.onClick.AddListener(() => sdk.OpenInviteDialog(invited => { }));
+
+// I kada je igra pokrenuta iz poziva: platforma ga čuva dok se ne prijavite
+sdk.OnJoin += secret => JoinRoom(secret);
+
+sdk.ClearJoinable();          // zatvara grupu
+sdk.SetGameplayActive(true);  // runda traje: pozivi čekaju do false
+```
+
+### Pauza
+
+```csharp
+sdk.OnPause += reason => Pause();  // "menu", "background" ili "invite"
+sdk.OnResume += () => Resume();
+```
+
+Platforma ne zamrzava igru; WebGL nastavlja da radi u pozadini samo ako je
+`Application.runInBackground` uključen. U Editoru, prozor Mock Server ima
+dugmad za OnJoin, OnPause i OnResume.
+
 ### Helper metode
 
 #### `SaveProgress<T>(T progress, Action<bool> callback = null)`
