@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,6 +28,19 @@ namespace Kruzic.GameSDK.Netcode
 
         /// <summary>Soba preko koje ide igra. Postavite je pre StartHost/StartClient, ili koristite room.StartNetcode().</summary>
         public GameRoom Room { get; set; }
+
+        /// <summary>
+        /// Kada domaćin izađe, soba bira novog domaćina i transport sam ponovo pokreće Netcode:
+        /// novi domaćin postaje host, ostali se povezuju na njega. Stanje Netcode objekata se ne
+        /// prenosi; vratite ga iz room.StateJson u OnHostMigrated. false: klijenti samo dobiju disconnect.
+        /// </summary>
+        [Tooltip("Kada domaćin izađe, ponovo pokreni Netcode sa novim domaćinom sobe")]
+        public bool followNewHost = true;
+
+        /// <summary>Domaćin je izašao i soba ima novog (room.IsHost: to ste vi). Stiže pre ponovnog pokretanja.</summary>
+        public event Action<GameRoom> OnHostMigrated;
+
+        private NetworkManager _manager;
 
         [Serializable]
         private class Packet
@@ -64,7 +78,7 @@ namespace Kruzic.GameSDK.Netcode
         private bool _welcomed;
         private float _helloStart, _nextHello;
 
-        public override void Initialize(NetworkManager networkManager = null) { }
+        public override void Initialize(NetworkManager networkManager = null) => _manager = networkManager;
 
         public override bool StartServer()
         {
@@ -292,10 +306,14 @@ namespace Kruzic.GameSDK.Netcode
 
         private void OnPlayersChanged(GameRoomPlayer[] players)
         {
-            // No host migration in Netcode: when the host leaves, clients disconnect
+            // Netcode can't move a host: clients disconnect, then (followNewHost) restart on the room's new host
             if (!_server && _room.HostId != _hostId && _byId.TryGetValue(_hostId, out var host))
             {
+                var room = _room;
                 Lost(host);
+                OnHostMigrated?.Invoke(room);
+                var manager = _manager != null ? _manager : NetworkManager.Singleton;
+                if (followNewHost && manager != null) StartCoroutine(room.RestartNetcode(manager));
                 return;
             }
             foreach (var peer in _byId.Values.ToList())
@@ -329,6 +347,13 @@ namespace Kruzic.GameSDK.Netcode
 
     public static class KruzicNetcode
     {
+        /// <summary>Čeka da se Netcode ugasi (posle disconnect-a), pa ga ponovo pokreće u sobi.</summary>
+        public static IEnumerator RestartNetcode(this GameRoom room, NetworkManager networkManager)
+        {
+            while (networkManager.IsListening || networkManager.ShutdownInProgress) yield return null;
+            if (room.IsOpen) room.StartNetcode(networkManager);
+        }
+
         /// <summary>
         /// Pokreće Netcode u sobi: domaćin sobe postaje host, ostali klijenti. Transport u
         /// NetworkManager-u mora biti KruzicTransport.

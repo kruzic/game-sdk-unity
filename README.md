@@ -261,7 +261,17 @@ void OnRoom(GameRoom room, string error)
 Šta treba znati:
 
 - **Kašnjenje.** Platforma sve šalje pouzdano i redom, kao TCP, pa `NetworkDelivery.Unreliable` ne pomaže: izgubljen paket zadrži i one iza sebe. Transport skuplja poruke i šalje najviše 25 puta u sekundi (ograničenje sobe je 30), što doda do 40 ms. Dobro radi za poteze, kartaške, društvene i sporije akcione igre; za brze pucačine i trke kašnjenje će se osetiti više nego na UDP-u.
-- **Nema seobe domaćina.** Kada domaćin izađe, klijenti dobijaju disconnect (Netcode to ne podržava). Soba ostaje otvorena sa novim domaćinom, pa igra može da ponovo pokrene Netcode sa `room.StartNetcode`.
+- **Kada domaćin izađe.** Soba bira novog domaćina (sledeći po redu ulaska) i transport sam ponovo pokreće Netcode: novi domaćin postaje host, ostali se povezuju na njega. Netcode ne može da prenese svoje objekte, pa igra kreće od početka scene. Da nastavite gde ste stali, domaćin neka povremeno čuva kratak snimak igre u `room.SetState`, a vi ga vratite kada stigne `OnHostMigrated`:
+
+```csharp
+var transport = (KruzicTransport)NetworkManager.Singleton.NetworkConfig.NetworkTransport;
+transport.OnHostMigrated += room =>
+{
+    if (room.IsHost) pendingRestore = JsonUtility.FromJson<Snapshot>(room.StateJson); // primenite posle StartHost
+};
+```
+
+  Isključite `followNewHost` ako igra radije prekida partiju; tada klijenti samo dobiju disconnect.
 - **Pukla veza.** Ako platforma izgubi poruku dok se igrač ponovo povezuje, transport prekida tu vezu umesto da Netcode nastavi sa pogrešnim stanjem. Igrač može ponovo da uđe sa `room.StartNetcode`.
 - Protok je oko 250 KB/s po igraču (25 poruka po ~11 KB), dovoljno za uobičajen Netcode saobraćaj; velike poruke se same dele.
 - `GetCurrentRtt` vraća 0.

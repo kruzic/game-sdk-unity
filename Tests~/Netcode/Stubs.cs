@@ -9,10 +9,11 @@ namespace UnityEngine {
   public class Object { public static void Destroy(Object o) {} public static void DontDestroyOnLoad(Object o) {} }
   public class Component : Object { public GameObject gameObject; }
   public class Behaviour : Component { public bool enabled = true; }
-  public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(IEnumerator e) { return null; } }
+  public class MonoBehaviour : Behaviour { public static List<IEnumerator> Started = new List<IEnumerator>(); public Coroutine StartCoroutine(IEnumerator e) { Started.Add(e); return null; } }
   public class Coroutine {}
   public class GameObject : Object { public GameObject(string n) {} public T AddComponent<T>() where T : new() { return new T(); } }
   public class WaitForSecondsRealtime { public WaitForSecondsRealtime(float s) {} }
+  public class TooltipAttribute : Attribute { public TooltipAttribute(string s) {} }
   public class AddComponentMenu : Attribute { public AddComponentMenu(string s) {} }
   public class SerializeField : Attribute {}
   public static class Time { public static float realtimeSinceStartup; }
@@ -79,8 +80,10 @@ namespace Unity.Netcode {
   }
   public class NetworkConfig { public NetworkTransport NetworkTransport; }
   public class NetworkManager : UnityEngine.MonoBehaviour {
+    public static NetworkManager Singleton;
     public NetworkConfig NetworkConfig = new NetworkConfig();
-    public bool StartHost() { return NetworkConfig.NetworkTransport.StartServer(); }
-    public bool StartClient() { return NetworkConfig.NetworkTransport.StartClient(); }
+    public bool IsListening, ShutdownInProgress;
+    public bool StartHost() { return IsListening = NetworkConfig.NetworkTransport.StartServer(); }
+    public bool StartClient() { return IsListening = NetworkConfig.NetworkTransport.StartClient(); }
   }
 }

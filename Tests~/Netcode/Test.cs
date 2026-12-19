@@ -115,17 +115,34 @@ static class Program {
     current = A; A.T.Send(bId2, new ArraySegment<byte>(new byte[] { 6 }), NetworkDelivery.Reliable); A.T.DisconnectRemoteClient(bId2); Tick(0.5f);
     Check(B.Got.Count == 2 && B.Got[0].e == NetworkEvent.Data && B.Got[1].e == NetworkEvent.Disconnect, "kicked B gets the last payload, then a disconnect");
 
-    // Players leaving the room: Netcode has no host migration, so clients drop with the host
-    A.Got.Clear(); C.Got.Clear();
-    current = C; C.T.StartClient(); Tick(1.5f);
-    var cId2 = A.Got.Where(g => g.e == NetworkEvent.Connect).Select(g => g.c).FirstOrDefault();
-    Check(cId2 != 0, "C reconnects");
-    A.Got.Clear(); C.Got.Clear();
+    // Host leaves: the room's next player (B) becomes the Netcode host and C follows it
+    A.Got.Clear(); B.Got.Clear(); C.Got.Clear();
+    current = B; B.T.StartClient(); current = C; C.T.StartClient(); Tick(1.5f);
+    Check(A.Got.Count(g => g.e == NetworkEvent.Connect) == 2, "B and C connected again");
+    var migrated = new List<string>();
+    B.T.OnHostMigrated += r => migrated.Add("B" + r.IsHost); C.T.OnHostMigrated += r => migrated.Add("C" + r.IsHost);
+    var nmB = new NetworkManager(); nmB.NetworkConfig.NetworkTransport = B.T; B.T.Initialize(nmB); nmB.IsListening = true;
+    var nmC = new NetworkManager(); nmC.NetworkConfig.NetworkTransport = C.T; C.T.Initialize(nmC); nmC.IsListening = true;
+    B.Got.Clear(); C.Got.Clear(); MonoBehaviour.Started.Clear();
     var pl = "{\"hostId\":\"B:x\",\"players\":[{\"id\":\"B:x\",\"username\":\"b\",\"avatarUrl\":\"\"},{\"id\":\"C\",\"username\":\"c\",\"avatarUrl\":\"\"}]}";
+    current = B; B.Room.HandleEvent("ROOMS_PLAYERS", pl); Poll(B);
     current = C; C.Room.HandleEvent("ROOMS_PLAYERS", pl); Poll(C);
     Check(C.Got.Count == 1 && C.Got[0].e == NetworkEvent.Disconnect && C.Got[0].c == 0, "client disconnects when the host leaves the room");
+    Check(migrated.Contains("BTrue") && migrated.Contains("CFalse"), "OnHostMigrated fires, B is the new host");
+    var restarts = MonoBehaviour.Started.Where(e => e.GetType().Name.Contains("RestartNetcode")).ToList();
+    Check(restarts.Count == 2, "both start a restart");
+    // Netcode shuts down after the disconnect; the restart waits for that
+    current = B; var rb = restarts[0]; rb.MoveNext(); Check(!B.T.GetType().GetField("_server", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(B.T).Equals(true), "restart waits while Netcode is still running");
+    nmB.IsListening = false; nmC.IsListening = false;
+    current = C; restarts[1].MoveNext(); // C starts first; its hellos wait for B
+    current = B; rb.MoveNext();
+    B.Got.Clear(); C.Got.Clear(); Tick(1.5f);
+    Check(B.Got.Count(g => g.e == NetworkEvent.Connect && g.c != 0) == 1 && C.Got.Count(g => g.e == NetworkEvent.Connect && g.c == 0) == 1, "C connects to B, the new host");
+    current = C; C.T.Send(0, new ArraySegment<byte>(new byte[] { 42 }), NetworkDelivery.Reliable); Tick(0.5f);
+    Check(B.Got.Any(g => g.e == NetworkEvent.Data && g.d[0] == 42), "data flows to the new host");
     current = A; A.Room.HandleEvent("ROOMS_PLAYERS", "{\"hostId\":\"A\",\"players\":[{\"id\":\"A\",\"username\":\"a\",\"avatarUrl\":\"\"}]}"); Poll(A);
-    Check(A.Got.Count == 1 && A.Got[0].e == NetworkEvent.Disconnect && A.Got[0].c == cId2, "host drops a client who left the room");
+    Check(A.Got.Count(g => g.e == NetworkEvent.Disconnect) == 2, "old host drops clients who left its room");
+    A.Got.Clear();
 
     // Room closes under the host
     A.Got.Clear();
