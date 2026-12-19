@@ -6,6 +6,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 - Unity 2020.3 ili noviji
 - WebGL build target
+- Newtonsoft.Json (`com.unity.nuget.newtonsoft-json`): Package Manager ga dodaje sam uz ovaj paket
 
 ## Instalacija
 
@@ -19,6 +20,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 1. Preuzmi ovaj repozitorijum
 2. Kopiraj `Runtime` folder u `Assets/Kruzic` folder tvog projekta
+3. Dodaj paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
 
 ## Brzi početak
 
@@ -365,6 +367,53 @@ if (KruzicSDK.Instance.IsInIframe())
     // Igra je na Kružić platformi
 }
 ```
+
+### Unity `Social` API
+
+Igre koje već koriste `UnityEngine.SocialPlatforms` (kao za Game Center ili Google Play Games) rade na Kružiću bez izmena: postavite Kružić kao aktivnu platformu.
+
+```csharp
+using UnityEngine.SocialPlatforms;
+
+KruzicSocialPlatform.Activate();
+
+Social.localUser.Authenticate((ok, error) =>
+{
+    if (ok) Debug.Log($"Zdravo, {Social.localUser.userName}");
+});
+
+// ID leaderboarda je polje iz šeme podataka igre (mora imati clientWrite)
+Social.ReportScore(1200, "bestScore", ok => { });
+Social.LoadScores("bestScore", scores => { });
+```
+
+- `localUser` je Kružić nalog. Gostu `Authenticate` nudi prijavu i vraća `false`; posle prijave pozovite ga ponovo.
+- `LoadFriends` puni `localUser.friends` Kružić prijateljima.
+- `ReportScore` upisuje rezultat samo ako je bolji od dosadašnjeg. Rezultat šalje igra, pa se smatra neproverenim.
+- `LoadScores(ILeaderboard)` poštuje `range`; `UserScope.FriendsOnly` i `SetUserFilter` gledaju prvih 100 mesta. `userID` u rezultatima je javni ID igrača.
+- Dostignuća još ne postoje na Kružiću: `ReportProgress` vraća `false`, a liste su prazne. `ShowLeaderboardUI` i `ShowAchievementsUI` ne prikazuju ništa.
+
+### Sve poruke platforme (`Protocol`)
+
+`KruzicSDK.Instance.Protocol` ima po jedan poziv za svaku poruku platforme, generisan iz istog opisa kao JavaScript SDK. Nova mogućnost platforme radi u Unity-ju čim izađe nova verzija paketa, i pre nego što dobije metodu iznad. Callback dobija odgovor i `null`, ili podrazumevanu vrednost i grešku.
+
+```csharp
+KruzicSDK.Instance.Protocol.GetTheme((theme, error) =>
+{
+    if (error == null) Debug.Log($"Tema: {theme}");
+});
+
+KruzicSDK.Instance.Protocol.Haptic(new HapticPayload { style = "success" });
+
+// Svi događaji platforme, kao ime i JSON (imena su u HostEvents)
+KruzicSDK.Instance.OnHostEvent += (name, json) =>
+{
+    if (name == HostEvents.UserChanged)
+        Debug.Log(ProtocolJson.Read<UserChangedEvent>(json).userId);
+};
+```
+
+`Runtime/Generated/KruzicProtocol.g.cs` se ne menja ručno: pravi se iz `packages/game-sdk/src/protocol.ts` u repozitorijumu platforme.
 
 ## Editor/Dev Mode
 
