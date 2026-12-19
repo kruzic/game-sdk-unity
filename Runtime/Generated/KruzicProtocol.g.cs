@@ -460,12 +460,12 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class SetMenuItemsPayload
     {
-        public MenuItem[] items;
+        public GameMenuItem[] items;
     }
 
     /// <summary>Dugme igre u meniju platforme (`setMenuItems`).</summary>
     [Serializable]
-    public class MenuItem
+    public class GameMenuItem
     {
         /// <summary>Šta igra dobija u `onMenuItem`; 1-32 slova, brojeva, `-` ili `_`.</summary>
         public string id;

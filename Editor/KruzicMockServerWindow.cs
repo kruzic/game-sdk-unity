@@ -24,7 +24,7 @@ namespace Kruzic.GameSDK.Editor
 
         private List<MockDataEntry> dataEntries = new List<MockDataEntry>();
 
-        [UnityEditor.MenuItem("Kruzic/Mock Server Manager")] // Kruzic.GameSDK.MenuItem (generated) would win otherwise
+        [MenuItem("Kruzic/Mock Server Manager")]
         public static void ShowWindow()
         {
             var window = GetWindow<KruzicMockServerWindow>("Kruzic Mock Server");
