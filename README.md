@@ -234,6 +234,51 @@ sdk.OnJoin += code => sdk.JoinRoom(code, (room, error) => { /* ... */ });
 - Do 30 poruka u sekundi; ostale čekaju red.
 - Kada veza pukne, platforma sama ponovo ulazi u sobu i igrač 30 s čuva mesto. Poruke poslate njemu u međuvremenu se gube, a po povratku stižu `OnStateChanged` i `OnPlayersChanged`.
 - Sobe ne rade u Editoru; probajte ih u WebGL build-u na Kružiću.
+- `QuickJoinRoom(tags, maxPlayers, cb)` ulazi u najstariju javnu sobu sa slobodnim mestom i tim oznakama (`null`: bilo koja). Bez takve sobe `cb` dobija grešku; tada napravite svoju sa `isPublic = true`. Proverite `Supports("room-list")`.
+
+### Netcode for GameObjects
+
+Igre na [Netcode for GameObjects](https://docs-multiplayer.unity3d.com/netcode/current/about/) mogu da idu preko Kružić sobe, bez svog servera, Relay-a i otvaranja portova. Domaćin sobe je Netcode host, ostali igrači su klijenti, a pozivi, kod sobe, `JoinOrCreateRoom`, `FindMatch` i `QuickJoinRoom` rade kao i inače.
+
+1. Dodajte paket `com.unity.netcode.gameobjects` (1.0 ili noviji). `KruzicTransport` se pojavljuje tek tada; igre bez Netcode-a ga ne kompajliraju.
+2. Na `NetworkManager` dodajte **Netcode > Kruzic Transport** i izaberite ga kao transport.
+3. Kada soba postoji, pokrenite Netcode:
+
+```csharp
+using Kruzic.GameSDK.Netcode;
+
+sdk.QuickJoinRoom(null, 4, (room, error) =>
+{
+    if (room == null) { sdk.CreateRoom(new CreateRoomOptions { maxPlayers = 4, isPublic = true }, OnRoom); return; }
+    OnRoom(room, null);
+});
+
+void OnRoom(GameRoom room, string error)
+{
+    if (room == null) { Debug.Log(error); return; }
+    room.StartNetcode(NetworkManager.Singleton); // StartHost za domaćina sobe, StartClient za ostale
+}
+```
+
+Šta treba znati:
+
+- **Kašnjenje.** Platforma sve šalje pouzdano i redom, kao TCP, pa `NetworkDelivery.Unreliable` ne pomaže: izgubljen paket zadrži i one iza sebe. Transport skuplja poruke i šalje najviše 25 puta u sekundi (ograničenje sobe je 30), što doda do 40 ms. Dobro radi za poteze, kartaške, društvene i sporije akcione igre; za brze pucačine i trke kašnjenje će se osetiti više nego na UDP-u.
+- **Kada domaćin izađe.** Soba bira novog domaćina (sledeći po redu ulaska) i transport sam ponovo pokreće Netcode: novi domaćin postaje host, ostali se povezuju na njega. Netcode ne može da prenese svoje objekte, pa igra kreće od početka scene. Da nastavite gde ste stali, domaćin neka povremeno čuva kratak snimak igre u `room.SetState`, a vi ga vratite kada stigne `OnHostMigrated`:
+
+```csharp
+var transport = (KruzicTransport)NetworkManager.Singleton.NetworkConfig.NetworkTransport;
+transport.OnHostMigrated += room =>
+{
+    if (room.IsHost) pendingRestore = JsonUtility.FromJson<Snapshot>(room.StateJson); // primenite posle StartHost
+};
+```
+
+  Isključite `followNewHost` ako igra radije prekida partiju; tada klijenti samo dobiju disconnect.
+- **Pukla veza.** Ako platforma izgubi poruku dok se igrač ponovo povezuje, transport prekida tu vezu umesto da Netcode nastavi sa pogrešnim stanjem. Igrač može ponovo da uđe sa `room.StartNetcode`.
+- Protok je oko 250 KB/s po igraču (25 poruka po ~11 KB), dovoljno za uobičajen Netcode saobraćaj; velike poruke se same dele.
+- `GetCurrentRtt` vraća 0.
+- Sobe, pa ni transport, ne rade u Editoru; probajte u WebGL build-u na Kružiću.
+- Ostale poruke u istoj sobi (`room.Send`) i dalje rade, samo ne koristite vrste koje počinju sa `ngo`.
 
 ### Ekipa i Discord poziv
 

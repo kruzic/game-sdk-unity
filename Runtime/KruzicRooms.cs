@@ -86,6 +86,29 @@ namespace Kruzic.GameSDK
             OpenRoom("{\"mode\":\"match\",\"maxPlayers\":" + maxPlayers + ",\"ranked\":" + Bool(ranked) + "}", "invite", callback);
         }
 
+        /// <summary>
+        /// Ulazi u najstariju javnu sobu sa slobodnim mestom i ovim oznakama (null: bilo koja).
+        /// Bez takve sobe callback dobija grešku; tada napravite svoju sa CreateRoom(isPublic).
+        /// Proverite Supports("room-list").
+        /// </summary>
+        public void QuickJoinRoom(Dictionary<string, string> tags, int maxPlayers, Action<GameRoom, string> callback)
+        {
+            var sb = new StringBuilder("{\"mode\":\"quick\"");
+            if (maxPlayers > 0) sb.Append(",\"maxPlayers\":").Append(maxPlayers);
+            if (tags != null && tags.Count > 0)
+            {
+                sb.Append(",\"tags\":{");
+                var first = true;
+                foreach (var tag in tags)
+                {
+                    sb.Append(first ? "" : ",").Append(Json.Quote(tag.Key)).Append(':').Append(Json.Quote(tag.Value));
+                    first = false;
+                }
+                sb.Append('}');
+            }
+            OpenRoom(sb.Append('}').ToString(), "invite", callback);
+        }
+
         private void OpenRoom(string payload, string joinable, Action<GameRoom, string> callback)
         {
             _room?.Closed("left");
