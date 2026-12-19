@@ -1,3 +1,5 @@
+// Unity marks the Social API obsolete (CS0618); this class implements it on purpose.
+#pragma warning disable 618
 using System;
 using System.Collections.Generic;
 using System.Linq;
