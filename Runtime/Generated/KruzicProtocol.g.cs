@@ -382,6 +382,9 @@ namespace Kruzic.GameSDK
         public string image;
         public float value;
         public string formattedValue;
+        /// <summary>Saved by the game's own server or from a verified Kružić app, not from a browser.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? verified;
     }
 
     [Serializable]
@@ -399,6 +402,9 @@ namespace Kruzic.GameSDK
         public string displayName;
         public string displayTemplate;
         public string leaderboardSort;
+        /// <summary>The board ranks only verified values.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? verifiedOnly;
     }
 
     [Serializable]
