@@ -3,6 +3,7 @@
 // in boroworx/kruzic. Don't edit: change protocol.ts and run `pnpm gen:unity`.
 // </auto-generated>
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
