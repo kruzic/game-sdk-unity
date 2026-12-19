@@ -82,9 +82,10 @@ namespace Kruzic.Samples.Tanks.Editor
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, generated + "/Tank.prefab");
             Object.DestroyImmediate(go);
-            // Reimport so NetworkObject writes its GlobalObjectIdHash into the saved prefab
+            // Save once more so NetworkObject's GlobalObjectIdHash (set on validate) is written to disk
             AssetDatabase.ImportAsset(generated + "/Tank.prefab", ImportAssetOptions.ForceUpdate);
             prefab = Load<GameObject>(generated + "/Tank.prefab");
+            PrefabUtility.SavePrefabAsset(prefab);
             return prefab;
         }
 
