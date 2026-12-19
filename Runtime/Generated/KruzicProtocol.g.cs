@@ -3,8 +3,8 @@
 // in boroworx/kruzic. Don't edit: change protocol.ts and run `pnpm gen:unity`.
 // </auto-generated>
 using System;
-using System.Text;
-using UnityEngine;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Kruzic.GameSDK
 {
@@ -123,14 +123,8 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class GetFriendsPresencePayload
     {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? thisGame;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            if (thisGame.HasValue) ProtocolJson.Field(sb, "thisGame", (thisGame.Value ? "true" : "false"));
-            return sb.Append("}").ToString();
-        }
     }
 
     /// <summary>Status prijatelja; `details` je opis koji je igra postavila (setRichPresence).</summary>
@@ -157,26 +151,12 @@ namespace Kruzic.GameSDK
     public class SetRichPresencePayload
     {
         public string text;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "text", ProtocolJson.Quote(text));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
     public class SetJoinablePayload
     {
         public JoinableParty party;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "party", (party == null ? "null" : party.ToJson()));
-            return sb.Append("}").ToString();
-        }
     }
 
     /// <summary>Grupa (soba, lobi) u koju prijatelji mogu da uđu.</summary>
@@ -192,18 +172,8 @@ namespace Kruzic.GameSDK
         /// <summary>Tajna koju dobija igra prijatelja kroz `onJoin`; 1-256 znakova, bez razmaka.</summary>
         public string joinSecret;
         /// <summary>"invite" (podrazumevano): samo pozvani. "friends": i prijatelji bez poziva.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string joinable = "invite";
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "partyId", ProtocolJson.Quote(partyId));
-            ProtocolJson.Field(sb, "size", size.ToString());
-            ProtocolJson.Field(sb, "maxSize", maxSize.ToString());
-            ProtocolJson.Field(sb, "joinSecret", ProtocolJson.Quote(joinSecret));
-            if (joinable != null) ProtocolJson.Field(sb, "joinable", ProtocolJson.Quote(joinable));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -222,13 +192,6 @@ namespace Kruzic.GameSDK
     public class SetGameplayActivePayload
     {
         public bool active;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "active", (active ? "true" : "false"));
-            return sb.Append("}").ToString();
-        }
     }
 
     /// <summary>Soba: ljudi koji su zajedno na istom mestu van igre, npr. u istom Discord glasovnom kanalu. Svi u sobi dobijaju isti `id`; koristite ga kao ključ lobija na svom serveru i svi iz poziva su odmah zajedno.</summary>
@@ -260,25 +223,18 @@ namespace Kruzic.GameSDK
     public class RoomsOpenPayload
     {
         public string mode;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string code;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string key;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? maxPlayers;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? ranked;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? @public;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? invitePopup;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "mode", ProtocolJson.Quote(mode));
-            if (code != null) ProtocolJson.Field(sb, "code", ProtocolJson.Quote(code));
-            if (key != null) ProtocolJson.Field(sb, "key", ProtocolJson.Quote(key));
-            if (maxPlayers.HasValue) ProtocolJson.Field(sb, "maxPlayers", maxPlayers.Value.ToString());
-            if (ranked.HasValue) ProtocolJson.Field(sb, "ranked", (ranked.Value ? "true" : "false"));
-            if (@public.HasValue) ProtocolJson.Field(sb, "public", (@public.Value ? "true" : "false"));
-            if (invitePopup.HasValue) ProtocolJson.Field(sb, "invitePopup", (invitePopup.Value ? "true" : "false"));
-            return sb.Append("}").ToString();
-        }
     }
 
     /// <summary>Soba kakvu platforma šalje igri kada uđe (ROOMS_OPEN).</summary>
@@ -293,8 +249,7 @@ namespace Kruzic.GameSDK
         public GameRoomPlayer[] players;
         public string hostId;
         public int maxPlayers;
-        /// <summary>Raw JSON text.</summary>
-        public string state;
+        public JToken state;
     }
 
     /// <summary>Igrač u sobi za više igrača (`sdk.rooms`); `id` je isti ID igrača kao u getUserId().</summary>
@@ -310,45 +265,21 @@ namespace Kruzic.GameSDK
     public class RoomsSendPayload
     {
         public string type;
-        /// <summary>Raw JSON text.</summary>
-        public string data;
+        public JToken data;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string[] to;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "type", ProtocolJson.Quote(type));
-            ProtocolJson.Field(sb, "data", (data ?? "null"));
-            if (to != null) ProtocolJson.Field(sb, "to", ProtocolJson.Array(to, x => ProtocolJson.Quote(x)));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
     public class RoomsSetStatePayload
     {
-        /// <summary>Raw JSON text.</summary>
-        public string state;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "state", (state ?? "null"));
-            return sb.Append("}").ToString();
-        }
+        public JToken state;
     }
 
     [Serializable]
     public class RoomsSetPublicPayload
     {
         public bool @public;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "public", (@public ? "true" : "false"));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -356,14 +287,6 @@ namespace Kruzic.GameSDK
     {
         public string winner;
         public string match;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "winner", ProtocolJson.Quote(winner));
-            ProtocolJson.Field(sb, "match", ProtocolJson.Quote(match));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -375,14 +298,8 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class RequestSignInPayload
     {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string detail;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            if (detail != null) ProtocolJson.Field(sb, "detail", ProtocolJson.Quote(detail));
-            return sb.Append("}").ToString();
-        }
     }
 
     /// <summary>Šta igra šalje i šta dobija za `requestSignIn`.</summary>
@@ -399,42 +316,19 @@ namespace Kruzic.GameSDK
     public class GetUserDataPayload
     {
         public string key;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "key", ProtocolJson.Quote(key));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
     public class SetUserDataPayload
     {
         public string key;
-        /// <summary>Raw JSON text.</summary>
-        public string value;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "key", ProtocolJson.Quote(key));
-            ProtocolJson.Field(sb, "value", (value ?? "null"));
-            return sb.Append("}").ToString();
-        }
+        public JToken value;
     }
 
     [Serializable]
     public class DeleteUserDataPayload
     {
         public string key;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "key", ProtocolJson.Quote(key));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -450,17 +344,10 @@ namespace Kruzic.GameSDK
     public class GetLeaderboardPayload
     {
         public string field;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? limit;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public int? offset;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "field", ProtocolJson.Quote(field));
-            if (limit.HasValue) ProtocolJson.Field(sb, "limit", limit.Value.ToString());
-            if (offset.HasValue) ProtocolJson.Field(sb, "offset", offset.Value.ToString());
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -468,6 +355,7 @@ namespace Kruzic.GameSDK
     {
         public LeaderboardEntry[] entries;
         public int total;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public UserRankResult userRank;
         public LeaderboardFieldInfo fieldInfo;
     }
@@ -506,13 +394,6 @@ namespace Kruzic.GameSDK
     public class GetMyRankPayload
     {
         public string field;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "field", ProtocolJson.Quote(field));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -520,29 +401,14 @@ namespace Kruzic.GameSDK
     {
         public string key;
         public float delta;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "key", ProtocolJson.Quote(key));
-            ProtocolJson.Field(sb, "delta", delta.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
     public class SharePayload
     {
         public string text;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string image;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            ProtocolJson.Field(sb, "text", ProtocolJson.Quote(text));
-            if (image != null) ProtocolJson.Field(sb, "image", ProtocolJson.Quote(image));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -554,14 +420,8 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class HapticPayload
     {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public string style;
-
-        public string ToJson()
-        {
-            var sb = new StringBuilder("{");
-            if (style != null) ProtocolJson.Field(sb, "style", ProtocolJson.Quote(style));
-            return sb.Append("}").ToString();
-        }
     }
 
     [Serializable]
@@ -580,8 +440,7 @@ namespace Kruzic.GameSDK
     public class RoomsMessageEvent
     {
         public string type;
-        /// <summary>Raw JSON text.</summary>
-        public string data;
+        public JToken data;
         public string from;
     }
 
@@ -595,8 +454,7 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class RoomsStateEvent
     {
-        /// <summary>Raw JSON text.</summary>
-        public string state;
+        public JToken state;
     }
 
     [Serializable]
@@ -627,7 +485,7 @@ namespace Kruzic.GameSDK
         /// </summary>
         public KruzicProtocol Protocol => _protocol ?? (_protocol = new KruzicProtocol(this));
 
-        /// <summary>Every event the platform sends, as its name and raw JSON data (see HostEvents).</summary>
+        /// <summary>Every event the platform sends, as its name and JSON data (see HostEvents; read it with ProtocolJson.Read).</summary>
         public event Action<string, string> OnHostEvent;
 
         internal void RaiseHostEvent(string name, string data) => OnHostEvent?.Invoke(name, data);
@@ -655,7 +513,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.IsUserSignedIn, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<IsUserSignedInResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<IsUserSignedInResponse>(r.data), null);
                 else callback?.Invoke(default(IsUserSignedInResponse), r.error ?? "error");
             }, timeout);
         }
@@ -665,7 +523,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetUserDetails, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<UserDetails>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<UserDetails>(r.data), null);
                 else callback?.Invoke(default(UserDetails), r.error ?? "error");
             }, timeout);
         }
@@ -675,7 +533,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetUserId, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<GetUserIdResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<GetUserIdResponse>(r.data), null);
                 else callback?.Invoke(default(GetUserIdResponse), r.error ?? "error");
             }, timeout);
         }
@@ -685,7 +543,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetIdToken, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<GetIdTokenResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<GetIdTokenResponse>(r.data), null);
                 else callback?.Invoke(default(GetIdTokenResponse), r.error ?? "error");
             }, timeout);
         }
@@ -695,7 +553,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetFriends, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseArray<Friend>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<Friend[]>(r.data), null);
                 else callback?.Invoke(default(Friend[]), r.error ?? "error");
             }, timeout);
         }
@@ -703,9 +561,9 @@ namespace Kruzic.GameSDK
         /// <summary>GET_FRIENDS_PRESENCE</summary>
         public void GetFriendsPresence(GetFriendsPresencePayload payload, Action<FriendPresence[], string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.GetFriendsPresence, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.GetFriendsPresence, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseArray<FriendPresence>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<FriendPresence[]>(r.data), null);
                 else callback?.Invoke(default(FriendPresence[]), r.error ?? "error");
             }, timeout);
         }
@@ -715,7 +573,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetParty, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<Party>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<Party>(r.data), null);
                 else callback?.Invoke(default(Party), r.error ?? "error");
             }, timeout);
         }
@@ -723,7 +581,7 @@ namespace Kruzic.GameSDK
         /// <summary>SET_RICH_PRESENCE</summary>
         public void SetRichPresence(SetRichPresencePayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.SetRichPresence, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.SetRichPresence, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -734,7 +592,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetCapabilities, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseArray<string>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<string[]>(r.data), null);
                 else callback?.Invoke(default(string[]), r.error ?? "error");
             }, timeout);
         }
@@ -742,7 +600,7 @@ namespace Kruzic.GameSDK
         /// <summary>SET_JOINABLE</summary>
         public void SetJoinable(SetJoinablePayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.SetJoinable, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.SetJoinable, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -753,7 +611,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.OpenInviteDialog, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<OpenInviteDialogResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<OpenInviteDialogResponse>(r.data), null);
                 else callback?.Invoke(default(OpenInviteDialogResponse), r.error ?? "error");
             }, timeout);
         }
@@ -763,7 +621,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetPendingJoin, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<GetPendingJoinResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<GetPendingJoinResponse>(r.data), null);
                 else callback?.Invoke(default(GetPendingJoinResponse), r.error ?? "error");
             }, timeout);
         }
@@ -771,7 +629,7 @@ namespace Kruzic.GameSDK
         /// <summary>SET_GAMEPLAY_ACTIVE</summary>
         public void SetGameplayActive(SetGameplayActivePayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.SetGameplayActive, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.SetGameplayActive, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -782,7 +640,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetRoom, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<Room>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<Room>(r.data), null);
                 else callback?.Invoke(default(Room), r.error ?? "error");
             }, timeout);
         }
@@ -790,9 +648,9 @@ namespace Kruzic.GameSDK
         /// <summary>ROOMS_OPEN</summary>
         public void RoomsOpen(RoomsOpenPayload payload, Action<GameRoomSnapshot, string> callback = null, float timeout = 20f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RoomsOpen, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RoomsOpen, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<GameRoomSnapshot>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<GameRoomSnapshot>(r.data), null);
                 else callback?.Invoke(default(GameRoomSnapshot), r.error ?? "error");
             }, timeout);
         }
@@ -800,7 +658,7 @@ namespace Kruzic.GameSDK
         /// <summary>ROOMS_SEND</summary>
         public void RoomsSend(RoomsSendPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RoomsSend, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RoomsSend, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -809,7 +667,7 @@ namespace Kruzic.GameSDK
         /// <summary>ROOMS_SET_STATE</summary>
         public void RoomsSetState(RoomsSetStatePayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RoomsSetState, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RoomsSetState, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -818,7 +676,7 @@ namespace Kruzic.GameSDK
         /// <summary>ROOMS_SET_PUBLIC</summary>
         public void RoomsSetPublic(RoomsSetPublicPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RoomsSetPublic, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RoomsSetPublic, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -836,9 +694,9 @@ namespace Kruzic.GameSDK
         /// <summary>ROOMS_REPORT_RESULT</summary>
         public void RoomsReportResult(RoomsReportResultPayload payload, Action<RoomsReportResultResponse, string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RoomsReportResult, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RoomsReportResult, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<RoomsReportResultResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<RoomsReportResultResponse>(r.data), null);
                 else callback?.Invoke(default(RoomsReportResultResponse), r.error ?? "error");
             }, timeout);
         }
@@ -846,27 +704,27 @@ namespace Kruzic.GameSDK
         /// <summary>REQUEST_SIGN_IN</summary>
         public void RequestSignIn(RequestSignInPayload payload, Action<SignInResult, string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.RequestSignIn, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.RequestSignIn, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<SignInResult>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<SignInResult>(r.data), null);
                 else callback?.Invoke(default(SignInResult), r.error ?? "error");
             }, timeout);
         }
 
         /// <summary>GET_USER_DATA</summary>
-        public void GetUserData(GetUserDataPayload payload, Action<string, string> callback = null, float timeout = 10f)
+        public void GetUserData(GetUserDataPayload payload, Action<JToken, string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.GetUserData, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.GetUserData, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(r.data, null);
-                else callback?.Invoke(default(string), r.error ?? "error");
+                if (r.success) callback?.Invoke(ProtocolJson.Read<JToken>(r.data), null);
+                else callback?.Invoke(default(JToken), r.error ?? "error");
             }, timeout);
         }
 
         /// <summary>SET_USER_DATA</summary>
         public void SetUserData(SetUserDataPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.SetUserData, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.SetUserData, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -877,7 +735,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.ListUserData, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseArray<string>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<string[]>(r.data), null);
                 else callback?.Invoke(default(string[]), r.error ?? "error");
             }, timeout);
         }
@@ -885,7 +743,7 @@ namespace Kruzic.GameSDK
         /// <summary>DELETE_USER_DATA</summary>
         public void DeleteUserData(DeleteUserDataPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.DeleteUserData, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.DeleteUserData, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -896,7 +754,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetDataSchema, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseArray<SchemaField>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<SchemaField[]>(r.data), null);
                 else callback?.Invoke(default(SchemaField[]), r.error ?? "error");
             }, timeout);
         }
@@ -904,9 +762,9 @@ namespace Kruzic.GameSDK
         /// <summary>GET_LEADERBOARD</summary>
         public void GetLeaderboard(GetLeaderboardPayload payload, Action<LeaderboardResult, string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.GetLeaderboard, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.GetLeaderboard, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<LeaderboardResult>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<LeaderboardResult>(r.data), null);
                 else callback?.Invoke(default(LeaderboardResult), r.error ?? "error");
             }, timeout);
         }
@@ -914,9 +772,9 @@ namespace Kruzic.GameSDK
         /// <summary>GET_MY_RANK</summary>
         public void GetMyRank(GetMyRankPayload payload, Action<UserRankResult, string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.GetMyRank, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.GetMyRank, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<UserRankResult>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<UserRankResult>(r.data), null);
                 else callback?.Invoke(default(UserRankResult), r.error ?? "error");
             }, timeout);
         }
@@ -924,7 +782,7 @@ namespace Kruzic.GameSDK
         /// <summary>INCREMENT_DATA</summary>
         public void IncrementData(IncrementDataPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.IncrementData, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.IncrementData, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
@@ -935,7 +793,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetTheme, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseString(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<string>(r.data), null);
                 else callback?.Invoke(default(string), r.error ?? "error");
             }, timeout);
         }
@@ -945,7 +803,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetPlatform, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseString(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<string>(r.data), null);
                 else callback?.Invoke(default(string), r.error ?? "error");
             }, timeout);
         }
@@ -953,9 +811,9 @@ namespace Kruzic.GameSDK
         /// <summary>SHARE</summary>
         public void Share(SharePayload payload, Action<bool, string> callback = null, float timeout = 120f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.Share, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.Share, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.ParseBool(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<bool>(r.data), null);
                 else callback?.Invoke(default(bool), r.error ?? "error");
             }, timeout);
         }
@@ -965,7 +823,7 @@ namespace Kruzic.GameSDK
         {
             _sdk.SendProtocolRequest(MessageTypes.GetConnectivity, "", r =>
             {
-                if (r.success) callback?.Invoke(ProtocolJson.Parse<GetConnectivityResponse>(r.data), null);
+                if (r.success) callback?.Invoke(ProtocolJson.Read<GetConnectivityResponse>(r.data), null);
                 else callback?.Invoke(default(GetConnectivityResponse), r.error ?? "error");
             }, timeout);
         }
@@ -982,68 +840,19 @@ namespace Kruzic.GameSDK
         /// <summary>HAPTIC</summary>
         public void Haptic(HapticPayload payload, Action<string> callback = null, float timeout = 10f)
         {
-            _sdk.SendProtocolRequest(MessageTypes.Haptic, payload == null ? "" : payload.ToJson(), r =>
+            _sdk.SendProtocolRequest(MessageTypes.Haptic, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
         }
     }
 
-    [Serializable] internal class ProtocolArray<T> { public T[] v; }
-    [Serializable] internal class ProtocolString { public string v; }
-    [Serializable] internal class ProtocolBool { public bool v; }
-    [Serializable] internal class ProtocolInt { public int v; }
-    [Serializable] internal class ProtocolFloat { public float v; }
-
-    /// <summary>JSON for the protocol: JsonUtility can't write null objects or raw JSON, or read bare values.</summary>
+    /// <summary>Protocol JSON, with Newtonsoft.Json.</summary>
     public static class ProtocolJson
     {
-        private static bool IsNull(string json) => string.IsNullOrEmpty(json) || json == "null";
-        private static string Box(string json) => "{\"v\":" + json + "}";
+        public static string Write(object value) => JsonConvert.SerializeObject(value);
 
-        /// <summary>An object answer, or null.</summary>
-        public static T Parse<T>(string json) where T : class => IsNull(json) ? null : JsonUtility.FromJson<T>(json);
-        /// <summary>A list answer; empty for null.</summary>
-        public static T[] ParseArray<T>(string json) => IsNull(json) ? new T[0] : JsonUtility.FromJson<ProtocolArray<T>>(Box(json)).v ?? new T[0];
-        public static string ParseString(string json) => IsNull(json) ? null : JsonUtility.FromJson<ProtocolString>(Box(json)).v;
-        public static bool ParseBool(string json) => !IsNull(json) && JsonUtility.FromJson<ProtocolBool>(Box(json)).v;
-        public static int ParseInt(string json) => IsNull(json) ? 0 : JsonUtility.FromJson<ProtocolInt>(Box(json)).v;
-        public static float ParseFloat(string json) => IsNull(json) ? 0f : JsonUtility.FromJson<ProtocolFloat>(Box(json)).v;
-
-        public static void Field(StringBuilder sb, string name, string json)
-        {
-            if (sb.Length > 1) sb.Append(',');
-            sb.Append('"').Append(name).Append("\":").Append(json);
-        }
-
-        public static string Array<T>(T[] items, Func<T, string> json)
-        {
-            if (items == null) return "null";
-            var sb = new StringBuilder("[");
-            for (var i = 0; i < items.Length; i++) { if (i > 0) sb.Append(','); sb.Append(json(items[i])); }
-            return sb.Append(']').ToString();
-        }
-
-        public static string Quote(string s)
-        {
-            if (s == null) return "null";
-            var sb = new StringBuilder("\"");
-            foreach (var c in s)
-            {
-                switch (c)
-                {
-                    case '"': sb.Append("\\\""); break;
-                    case '\\': sb.Append("\\\\"); break;
-                    case '\n': sb.Append("\\n"); break;
-                    case '\r': sb.Append("\\r"); break;
-                    case '\t': sb.Append("\\t"); break;
-                    default:
-                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4"));
-                        else sb.Append(c);
-                        break;
-                }
-            }
-            return sb.Append('"').ToString();
-        }
+        /// <summary>Reads an answer or event data: an object, a list, a bare value, or null (default).</summary>
+        public static T Read<T>(string json) => string.IsNullOrEmpty(json) ? default(T) : JsonConvert.DeserializeObject<T>(json);
     }
 }

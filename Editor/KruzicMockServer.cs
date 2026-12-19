@@ -339,7 +339,7 @@ namespace Kruzic.GameSDK.Editor
 
             var keys = new List<string>(mockData.Keys);
             // Like the platform: a bare list of keys
-            return ProtocolJson.Array(keys.ToArray(), ProtocolJson.Quote);
+            return ProtocolJson.Write(keys.ToArray());
         }
 
         private static string HandleDeleteUserData(string payload, out bool success, out string error)

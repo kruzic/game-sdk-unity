@@ -4,6 +4,9 @@
     "displayName": "Kruzic Game SDK",
     "description": "SDK za integraciju igara sa Kruzic platformom. Omogucava pristup korisnickim podacima i cuvanje podataka igre.",
     "unity": "2020.3",
+    "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.1"
+    },
     "documentationUrl": "https://github.com/kruzic/game-sdk-unity",
     "changelogUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/CHANGELOG.md",
     "licensesUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/LICENSE",

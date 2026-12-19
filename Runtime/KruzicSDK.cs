@@ -313,7 +313,7 @@ namespace Kruzic.GameSDK
                 ClearJoinable(callback);
                 return;
             }
-            SendRawRequest("SET_JOINABLE", new SetJoinablePayload { party = party }.ToJson(), (response) =>
+            SendRawRequest("SET_JOINABLE", ProtocolJson.Write(new SetJoinablePayload { party = party }), (response) =>
             {
                 if (!response.success) Logger.Error($"SetJoinable failed: {response.error}");
                 callback?.Invoke(response.success);
@@ -521,7 +521,7 @@ namespace Kruzic.GameSDK
                     try
                     {
                         // The platform answers with a bare list of keys
-                        callback?.Invoke(ProtocolJson.ParseArray<string>(response.data));
+                        callback?.Invoke(ProtocolJson.Read<string[]>(response.data) ?? new string[0]);
                         return;
                     }
                     catch (Exception e)
@@ -543,7 +543,7 @@ namespace Kruzic.GameSDK
         public void IncrementData(string key, float delta = 1f, Action<bool> callback = null)
         {
             var payload = new IncrementDataPayload { key = key, delta = delta };
-            SendRawRequest("INCREMENT_DATA", payload.ToJson(), (response) =>
+            SendRawRequest("INCREMENT_DATA", ProtocolJson.Write(payload), (response) =>
             {
                 if (!response.success)
                 {
@@ -588,7 +588,7 @@ namespace Kruzic.GameSDK
         public void GetLeaderboard(string field, Action<LeaderboardResult> callback, int limit = 50, int offset = 0)
         {
             var payload = new GetLeaderboardPayload { field = field, limit = limit, offset = offset };
-            SendRawRequest("GET_LEADERBOARD", payload.ToJson(), (response) =>
+            SendRawRequest("GET_LEADERBOARD", ProtocolJson.Write(payload), (response) =>
             {
                 if (response.success && !string.IsNullOrEmpty(response.data))
                 {
@@ -617,7 +617,7 @@ namespace Kruzic.GameSDK
         public void GetMyRank(string field, Action<UserRankResult> callback)
         {
             var payload = new GetMyRankPayload { field = field };
-            SendRawRequest("GET_MY_RANK", payload.ToJson(), (response) =>
+            SendRawRequest("GET_MY_RANK", ProtocolJson.Write(payload), (response) =>
             {
                 if (response.success && !string.IsNullOrEmpty(response.data))
                 {

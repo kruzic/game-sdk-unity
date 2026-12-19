@@ -6,6 +6,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 - Unity 2020.3 ili noviji
 - WebGL build target
+- Newtonsoft.Json (`com.unity.nuget.newtonsoft-json`): Package Manager ga dodaje sam uz ovaj paket
 
 ## Instalacija
 
@@ -19,6 +20,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 1. Preuzmi ovaj repozitorijum
 2. Kopiraj `Runtime` folder u `Assets/Kruzic` folder tvog projekta
+3. Dodaj paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
 
 ## Brzi početak
 
@@ -334,7 +336,8 @@ KruzicSDK.Instance.Protocol.Haptic(new HapticPayload { style = "success" });
 // Svi događaji platforme, kao ime i JSON (imena su u HostEvents)
 KruzicSDK.Instance.OnHostEvent += (name, json) =>
 {
-    if (name == HostEvents.UserChanged) Debug.Log(json);
+    if (name == HostEvents.UserChanged)
+        Debug.Log(ProtocolJson.Read<UserChangedEvent>(json).userId);
 };
 ```
 
