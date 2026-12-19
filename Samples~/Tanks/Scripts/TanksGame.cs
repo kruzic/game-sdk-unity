@@ -39,7 +39,7 @@ namespace Kruzic.Samples.Tanks
             ((KruzicTransport)NetworkManager.Singleton.NetworkConfig.NetworkTransport).OnHostMigrated +=
                 room => _centerText.text = "Domaćin je izašao. Igra počinje ispočetka…";
 
-            ShowMenu(Input.touchSupported ? "Vozite levim palcem, pucajte desnim." : "Vozite sa WASD, pucajte razmakom ili klikom.", true);
+            ShowMenu(Application.isMobilePlatform ? "Vozite levim palcem, pucajte desnim." : "Vozite sa WASD, pucajte razmakom ili klikom.", true);
         }
 
         void QuickPlay() => WhenSignedIn(() =>
