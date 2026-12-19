@@ -194,14 +194,12 @@ namespace Kruzic.GameSDK
         public bool active;
     }
 
-    /// <summary>Soba: ljudi koji su zajedno na istom mestu van igre, npr. u istom Discord glasovnom kanalu. Svi u sobi dobijaju isti `id`; koristite ga kao ključ lobija na svom serveru i svi iz poziva su odmah zajedno.</summary>
+    /// <summary>Soba: ljudi koji su zajedno na istom mestu van igre, npr. u istom glasovnom pozivu. Svi u sobi dobijaju isti `id`; koristite ga kao ključ lobija (`rooms.joinOrCreate(room.id)`) i svi iz poziva su odmah zajedno.</summary>
     [Serializable]
     public class Room
     {
-        /// <summary>Isti za sve u sobi, dok soba traje.</summary>
+        /// <summary>Isti za sve u sobi, dok soba traje. Ne otkriva ništa o pozivu.</summary>
         public string id;
-        /// <summary>Gde je soba: za sada samo Discord aktivnost.</summary>
-        public string platform;
         /// <summary>`id` ovog igrača u `players`.</summary>
         public string you;
         /// <summary>Svi u sobi, i oni koji još nisu otvorili ovu igru.</summary>
@@ -211,10 +209,10 @@ namespace Kruzic.GameSDK
     [Serializable]
     public class RoomPlayer
     {
-        /// <summary>ID na platformi sobe (Discord ID), ne Kružić ID.</summary>
+        /// <summary>Kružić ID igrača, isti kao getUserId(). Igrač bez naloga (gost ili neko ko još nije otvorio igru) ima privremeni ID koji počinje sa `g_`; kada se prijavi, dobija svoj Kružić ID.</summary>
         public string id;
         public string name;
-        /// <summary>Adresa koju igra može da učita i unutar Discorda.</summary>
+        /// <summary>Adresa slike koju igra može da učita.</summary>
         public string avatarUrl;
     }
 
