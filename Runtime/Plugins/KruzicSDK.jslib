@@ -28,6 +28,16 @@ var KruzicSDKPlugin = {
             return null;
         },
 
+        // Room messages and state are any JSON; JsonUtility reads them only as strings
+        roomJson: function(d) {
+            if (!d || typeof d !== 'object' || Array.isArray(d)) return d;
+            var out = {};
+            for (var k in d) out[k] = d[k];
+            if ('state' in d && ('hostId' in d || Object.keys(d).length === 1)) out.state = JSON.stringify(d.state === undefined ? null : d.state);
+            if ('from' in d && 'type' in d && 'data' in d) out.data = JSON.stringify(d.data === undefined ? null : d.data);
+            return out;
+        },
+
         init: function() {
             if (this.initialized) return;
             this.initialized = true;
@@ -46,10 +56,11 @@ var KruzicSDKPlugin = {
                 }
 
                 if (data.type === 'EVENT') {
+                    var payload = KruzicState.roomJson(data.data);
                     // Unity expects data as a JSON string, like responses
                     unity.SendMessage('KruzicSDK', 'OnEventReceived', JSON.stringify({
                         event: data.event,
-                        data: data.data !== undefined ? JSON.stringify(data.data) : null
+                        data: payload !== undefined ? JSON.stringify(payload) : null
                     }));
                     return;
                 }
@@ -60,7 +71,7 @@ var KruzicSDKPlugin = {
                         type: data.type,
                         requestId: data.requestId,
                         success: data.success,
-                        data: data.data ? JSON.stringify(data.data) : null,
+                        data: data.data ? JSON.stringify(KruzicState.roomJson(data.data)) : null,
                         error: data.error
                     };
                     var responseJson = JSON.stringify(responseForUnity);
