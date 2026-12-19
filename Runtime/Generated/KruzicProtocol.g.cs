@@ -48,6 +48,11 @@ namespace Kruzic.GameSDK
         public const string GetConnectivity = "GET_CONNECTIVITY";
         public const string WatchUser = "WATCH_USER";
         public const string Haptic = "HAPTIC";
+        public const string GetSafeArea = "GET_SAFE_AREA";
+        public const string LoadingProgress = "LOADING_PROGRESS";
+        public const string SetMenuItems = "SET_MENU_ITEMS";
+        public const string ScheduleReminder = "SCHEDULE_REMINDER";
+        public const string CancelReminder = "CANCEL_REMINDER";
     }
 
     /// <summary>Events the platform sends unasked (KruzicSDK.OnHostEvent).</summary>
@@ -65,6 +70,9 @@ namespace Kruzic.GameSDK
         public const string RoomsClosed = "ROOMS_CLOSED";
         public const string ConnectivityChanged = "CONNECTIVITY_CHANGED";
         public const string UserChanged = "USER_CHANGED";
+        public const string ThemeChanged = "THEME_CHANGED";
+        public const string SafeAreaChanged = "SAFE_AREA_CHANGED";
+        public const string MenuItem = "MENU_ITEM";
     }
 
     /// <summary>Features for KruzicSDK.Supports().</summary>
@@ -84,6 +92,10 @@ namespace Kruzic.GameSDK
         public const string Ratings = "ratings";
         public const string Connectivity = "connectivity";
         public const string Haptics = "haptics";
+        public const string ThemeEvents = "theme-events";
+        public const string SafeArea = "safe-area";
+        public const string Menu = "menu";
+        public const string Reminders = "reminders";
     }
 
     [Serializable]
@@ -423,6 +435,53 @@ namespace Kruzic.GameSDK
         public string style;
     }
 
+    /// <summary>Koliko (u CSS pikselima) isečak za kameru, zaobljeni uglovi i linija za početni ekran ulaze u prozor igre.</summary>
+    [Serializable]
+    public class SafeArea
+    {
+        public float top;
+        public float right;
+        public float bottom;
+        public float left;
+    }
+
+    [Serializable]
+    public class LoadingProgressPayload
+    {
+        public float progress;
+    }
+
+    [Serializable]
+    public class SetMenuItemsPayload
+    {
+        public MenuItem[] items;
+    }
+
+    /// <summary>Dugme igre u meniju platforme (`setMenuItems`).</summary>
+    [Serializable]
+    public class MenuItem
+    {
+        /// <summary>Šta igra dobija u `onMenuItem`; 1-32 slova, brojeva, `-` ili `_`.</summary>
+        public string id;
+        /// <summary>Natpis dugmeta, do 24 znaka.</summary>
+        public string label;
+    }
+
+    [Serializable]
+    public class ScheduleReminderPayload
+    {
+        public string key;
+        public string title;
+        public string body;
+        public float at;
+    }
+
+    [Serializable]
+    public class CancelReminderPayload
+    {
+        public string key;
+    }
+
     [Serializable]
     public class JoinEvent
     {
@@ -472,6 +531,18 @@ namespace Kruzic.GameSDK
     public class UserChangedEvent
     {
         public string userId;
+    }
+
+    [Serializable]
+    public class ThemeChangedEvent
+    {
+        public string theme;
+    }
+
+    [Serializable]
+    public class MenuItemEvent
+    {
+        public string id;
     }
 
     public partial class KruzicSDK
@@ -840,6 +911,52 @@ namespace Kruzic.GameSDK
         public void Haptic(HapticPayload payload, Action<string> callback = null, float timeout = 10f)
         {
             _sdk.SendProtocolRequest(MessageTypes.Haptic, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>GET_SAFE_AREA</summary>
+        public void GetSafeArea(Action<SafeArea, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.GetSafeArea, "", r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<SafeArea>(r.data), null);
+                else callback?.Invoke(default(SafeArea), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>LOADING_PROGRESS</summary>
+        public void LoadingProgress(LoadingProgressPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.LoadingProgress, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>SET_MENU_ITEMS</summary>
+        public void SetMenuItems(SetMenuItemsPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.SetMenuItems, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>`at` in milliseconds (the SDK turns a Date into them).</summary>
+        public void ScheduleReminder(ScheduleReminderPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.ScheduleReminder, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>CANCEL_REMINDER</summary>
+        public void CancelReminder(CancelReminderPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.CancelReminder, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
             }, timeout);
