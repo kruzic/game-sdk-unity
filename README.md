@@ -319,6 +319,27 @@ if (KruzicSDK.Instance.IsInIframe())
 }
 ```
 
+### Sve poruke platforme (`Protocol`)
+
+`KruzicSDK.Instance.Protocol` ima po jedan poziv za svaku poruku platforme, generisan iz istog opisa kao JavaScript SDK. Nova mogućnost platforme radi u Unity-ju čim izađe nova verzija paketa, i pre nego što dobije metodu iznad. Callback dobija odgovor i `null`, ili podrazumevanu vrednost i grešku.
+
+```csharp
+KruzicSDK.Instance.Protocol.GetTheme((theme, error) =>
+{
+    if (error == null) Debug.Log($"Tema: {theme}");
+});
+
+KruzicSDK.Instance.Protocol.Haptic(new HapticPayload { style = "success" });
+
+// Svi događaji platforme, kao ime i JSON (imena su u HostEvents)
+KruzicSDK.Instance.OnHostEvent += (name, json) =>
+{
+    if (name == HostEvents.UserChanged) Debug.Log(json);
+};
+```
+
+`Runtime/Generated/KruzicProtocol.g.cs` se ne menja ručno: pravi se iz `packages/game-sdk/src/protocol.ts` u repozitorijumu platforme.
+
 ## Editor/Dev Mode
 
 Kada razvijaš u Unity Editoru (van WebGL build-a), SDK automatski koristi `PlayerPrefs` za čuvanje podataka i vraća mock podatke za korisnika:

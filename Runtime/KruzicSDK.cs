@@ -167,6 +167,7 @@ namespace Kruzic.GameSDK
             {
                 var e = JsonUtility.FromJson<SDKEvent>(jsonEvent);
                 if (e == null) return;
+                RaiseHostEvent(e.@event, e.data);
                 switch (e.@event)
                 {
                     case "JOIN":
@@ -312,7 +313,7 @@ namespace Kruzic.GameSDK
                 ClearJoinable(callback);
                 return;
             }
-            SendRequest("SET_JOINABLE", new SetJoinablePayload { party = party }, (response) =>
+            SendRawRequest("SET_JOINABLE", new SetJoinablePayload { party = party }.ToJson(), (response) =>
             {
                 if (!response.success) Logger.Error($"SetJoinable failed: {response.error}");
                 callback?.Invoke(response.success);
@@ -519,8 +520,8 @@ namespace Kruzic.GameSDK
                 {
                     try
                     {
-                        var list = JsonUtility.FromJson<DataListWrapper>(response.data);
-                        callback?.Invoke(list.keys ?? new string[0]);
+                        // The platform answers with a bare list of keys
+                        callback?.Invoke(ProtocolJson.ParseArray<string>(response.data));
                         return;
                     }
                     catch (Exception e)
@@ -542,7 +543,7 @@ namespace Kruzic.GameSDK
         public void IncrementData(string key, float delta = 1f, Action<bool> callback = null)
         {
             var payload = new IncrementDataPayload { key = key, delta = delta };
-            SendRequest("INCREMENT_DATA", payload, (response) =>
+            SendRawRequest("INCREMENT_DATA", payload.ToJson(), (response) =>
             {
                 if (!response.success)
                 {
@@ -587,7 +588,7 @@ namespace Kruzic.GameSDK
         public void GetLeaderboard(string field, Action<LeaderboardResult> callback, int limit = 50, int offset = 0)
         {
             var payload = new GetLeaderboardPayload { field = field, limit = limit, offset = offset };
-            SendRequest("GET_LEADERBOARD", payload, (response) =>
+            SendRawRequest("GET_LEADERBOARD", payload.ToJson(), (response) =>
             {
                 if (response.success && !string.IsNullOrEmpty(response.data))
                 {
@@ -616,7 +617,7 @@ namespace Kruzic.GameSDK
         public void GetMyRank(string field, Action<UserRankResult> callback)
         {
             var payload = new GetMyRankPayload { field = field };
-            SendRequest("GET_MY_RANK", payload, (response) =>
+            SendRawRequest("GET_MY_RANK", payload.ToJson(), (response) =>
             {
                 if (response.success && !string.IsNullOrEmpty(response.data))
                 {
@@ -707,13 +708,6 @@ namespace Kruzic.GameSDK
 
     #region Data Types
 
-    [Serializable]
-    public class UserDetails
-    {
-        public string id;
-        public string name;
-        public string image;
-    }
 
     [Serializable]
     public class SDKResponse
@@ -774,45 +768,9 @@ namespace Kruzic.GameSDK
         public bool active;
     }
 
-    [Serializable]
-    internal class SetJoinablePayload
-    {
-        public JoinableParty party;
-    }
 
-    /// <summary>Prijatelj igrača; id je isti kao GetUserId().</summary>
-    [Serializable]
-    public class Friend
-    {
-        public string id;
-        public string username;
-        public string avatarUrl;
-    }
 
-    /// <summary>Status prijatelja: "online", "in_game", "away" ili "offline".</summary>
-    [Serializable]
-    public class FriendPresence
-    {
-        public string id;
-        public string state;
-        public string gameId;
-        public string details;
-    }
 
-    /// <summary>Grupa (soba) u koju prijatelji mogu da uđu.</summary>
-    [Serializable]
-    public class JoinableParty
-    {
-        /// <summary>ID sobe u vašoj igri, 1-64 znaka; niko ga ne vidi.</summary>
-        public string partyId;
-        public int size = 1;
-        /// <summary>Kapacitet, od size do 100.</summary>
-        public int maxSize = 2;
-        /// <summary>Dobija ga igra prijatelja kroz OnJoin; 1-256 znakova bez razmaka.</summary>
-        public string joinSecret;
-        /// <summary>"invite" (samo pozvani) ili "friends" (i prijatelji bez poziva).</summary>
-        public string joinable = "invite";
-    }
 
     [Serializable]
     internal class SignedInResponse
@@ -846,46 +804,14 @@ namespace Kruzic.GameSDK
     }
 
     [Serializable]
-    internal class DataListWrapper
-    {
-        public string[] keys;
-    }
-
-    [Serializable]
     internal class HighScoreData
     {
         public int score;
     }
 
-    [Serializable]
-    internal class IncrementDataPayload
-    {
-        public string key;
-        public float delta;
-    }
 
-    [Serializable]
-    internal class GetLeaderboardPayload
-    {
-        public string field;
-        public int limit;
-        public int offset;
-    }
 
-    [Serializable]
-    internal class GetMyRankPayload
-    {
-        public string field;
-    }
 
-    [Serializable]
-    public class SchemaField
-    {
-        public string apiName;
-        public string type;
-        public bool clientRead;
-        public bool clientWrite;
-    }
 
     [Serializable]
     internal class SchemaFieldListWrapper
@@ -893,44 +819,9 @@ namespace Kruzic.GameSDK
         public SchemaField[] fields;
     }
 
-    [Serializable]
-    public class LeaderboardEntry
-    {
-        public int rank;
-        public string userId;
-        public string username;
-        public string tag;
-        public string name;
-        public string image;
-        public float value;
-        public string formattedValue;
-    }
 
-    [Serializable]
-    public class LeaderboardFieldInfo
-    {
-        public string apiName;
-        public string displayName;
-        public string displayTemplate;
-        public string leaderboardSort;
-    }
 
-    [Serializable]
-    public class LeaderboardResult
-    {
-        public LeaderboardEntry[] entries;
-        public int total;
-        public UserRankResult userRank;
-        public LeaderboardFieldInfo fieldInfo;
-    }
 
-    [Serializable]
-    public class UserRankResult
-    {
-        public int rank;
-        public float value;
-        public string formattedValue;
-    }
 
     #endregion
 

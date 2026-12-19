@@ -334,41 +334,9 @@ namespace Kruzic.GameSDK
         public bool isPublic;
     }
 
-    /// <summary>Igrač u sobi; id je isti kao GetUserId().</summary>
-    [Serializable]
-    public class GameRoomPlayer
-    {
-        public string id;
-        public string username;
-        public string avatarUrl;
-    }
 
-    /// <summary>Kružić ekipa; članovi redom kojim su ušli.</summary>
-    [Serializable]
-    public class Party
-    {
-        public string id;
-        public string leaderId;
-        public Friend[] members;
-    }
 
-    /// <summary>Ljudi u istom Discord pozivu; id igrača je Discord ID, ne Kružić ID.</summary>
-    [Serializable]
-    public class Room
-    {
-        public string id;
-        public string platform;
-        public string you;
-        public RoomPlayer[] players;
-    }
 
-    [Serializable]
-    public class RoomPlayer
-    {
-        public string id;
-        public string name;
-        public string avatarUrl;
-    }
 
     // The jslib turns state/data into JSON strings so these can hold them
     [Serializable]

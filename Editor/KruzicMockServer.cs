@@ -338,8 +338,8 @@ namespace Kruzic.GameSDK.Editor
             }
 
             var keys = new List<string>(mockData.Keys);
-            var response = new DataKeysResponse { keys = keys.ToArray() };
-            return JsonUtility.ToJson(response);
+            // Like the platform: a bare list of keys
+            return ProtocolJson.Array(keys.ToArray(), ProtocolJson.Quote);
         }
 
         private static string HandleDeleteUserData(string payload, out bool success, out string error)
@@ -467,12 +467,6 @@ namespace Kruzic.GameSDK.Editor
         private class DataWrapper
         {
             public string value;
-        }
-
-        [System.Serializable]
-        private class DataKeysResponse
-        {
-            public string[] keys;
         }
 
         #endregion
