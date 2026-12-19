@@ -21,6 +21,7 @@ namespace Kruzic.Samples.Tanks.Editor
             var generated = root + "/Generated";
             Directory.CreateDirectory(generated);
 
+            InstallTemplate(root);
             var tank = BuildTankPrefab(root, generated);
             BuildScene(root, generated, tank);
             ConfigurePlayer();
@@ -152,6 +153,15 @@ namespace Kruzic.Samples.Tanks.Editor
             go.transform.localScale = size;
             go.GetComponent<Renderer>().sharedMaterial = material;
             return go;
+        }
+
+        // Unity only looks for WebGL templates in Assets/WebGLTemplates
+        static void InstallTemplate(string root)
+        {
+            Directory.CreateDirectory("Assets/WebGLTemplates/Kruzic");
+            File.Copy(root + "/Template/index.html", "Assets/WebGLTemplates/Kruzic/index.html", true);
+            AssetDatabase.ImportAsset("Assets/WebGLTemplates/Kruzic/index.html");
+            PlayerSettings.WebGL.template = "PROJECT:Kruzic";
         }
 
         static void ConfigurePlayer()

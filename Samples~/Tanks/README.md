@@ -9,8 +9,9 @@ igra nema svoj server, Relay ni Lobby, sve ide kroz Kružić sobu (`QuickJoinRoo
 2. Package Manager: dodajte `com.unity.netcode.gameobjects` (1.0+) i ovaj paket
    (`https://github.com/kruzic/game-sdk-unity.git`), pa u njegovom delu **Samples** uvezite „Tenkovi“.
 3. Meni **Kružić > Tenkovi > Napravite scenu** pravi tenk, arenu i `Generated/Tanks.unity` i podešava WebGL
-   (Gzip sa rezervom za dekompresiju, Active Input Handling „Both“: ako Unity to traži, ponovo ga pokrenite).
+   (šablon stranice preko celog ekrana, bez Unity okvira, Gzip sa rezervom za dekompresiju, Active Input Handling „Both“: ako Unity to traži, ponovo ga pokrenite).
 4. **File > Build Settings > WebGL > Build**, pa otpremite folder igre na Kružić (`kruzic deploy`).
+5. U podešavanjima igre na Kružiću, na strani SDK, uključite SDK i „Sobe“ (`rooms`). Bez toga dugmad javljaju da igra za više igrača nije uključena.
 
 U Editoru nema soba, pa igra za više igrača radi tek u WebGL buildu na kruzic.rs ili u aplikaciji.
 Iz komandne linije: `Unity -batchmode -quit -projectPath . -executeMethod Kruzic.Samples.Tanks.Editor.TanksSceneBuilder.BuildAndMakeWebGL`.
