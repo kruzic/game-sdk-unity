@@ -6,6 +6,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.SocialPlatforms;
 using UnityEngine.SocialPlatforms.Impl;
+using Impl = UnityEngine.SocialPlatforms.Impl;
 
 namespace Kruzic.GameSDK
 {
@@ -17,7 +18,7 @@ namespace Kruzic.GameSDK
     /// <item>localUser: Kružić nalog; Authenticate gostu nudi prijavu.</item>
     /// <item>Prijatelji: Kružić prijatelji.</item>
     /// <item>Leaderboard ID: polje iz šeme podataka igre sa leaderboardom (mora imati clientWrite za ReportScore).</item>
-    /// <item>Dostignuća: Kružić ih još nema, pa ti pozivi vraćaju prazno ili false.</item>
+    /// <item>Dostignuća: dostignuća igre iz kontrolne table (ID je API naziv).</item>
     /// </list>
     /// </summary>
     public class KruzicSocialPlatform : ISocialPlatform
@@ -196,23 +197,74 @@ namespace Kruzic.GameSDK
 
         #endregion
 
-        #region Dostignuća (Kružić ih još nema)
+        #region Dostignuća
 
-        public IAchievement CreateAchievement() => new Achievement();
+        public IAchievement CreateAchievement() => new Impl.Achievement();
 
+        /// <summary>
+        /// <paramref name="progress"/> je procenat 0-100, kao u Unity-ju. Dostignuće sa ciljem dobija
+        /// srazmeran napredak; bez cilja se otključava na 100. Obaveštenje o otključavanju prikazuje platforma.
+        /// </summary>
         public void ReportProgress(string achievementID, double progress, Action<bool> callback)
         {
-            Logger.Warning("Achievements are not supported on Kružić yet");
-            callback?.Invoke(false);
+            Protocol.GetAchievements((result, error) =>
+            {
+                var achievement = result?.achievements?.FirstOrDefault(a => a.id == achievementID);
+                if (achievement == null)
+                {
+                    Logger.Error($"ReportProgress failed: {error ?? "unknown achievement " + achievementID}");
+                    callback?.Invoke(false);
+                    return;
+                }
+                Action<AchievementUpdate, string> done = (update, updateError) =>
+                {
+                    if (updateError != null) Logger.Error($"ReportProgress failed: {updateError}");
+                    callback?.Invoke(updateError == null);
+                };
+                if (achievement.target is int target)
+                    Protocol.SetAchievementProgress(new SetAchievementProgressPayload
+                    {
+                        id = achievementID,
+                        value = (float)Math.Round(Math.Min(progress, 100) / 100 * target),
+                    }, done);
+                else if (progress >= 100)
+                    Protocol.UnlockAchievement(new UnlockAchievementPayload { id = achievementID }, done);
+                else
+                    callback?.Invoke(true);
+            });
         }
 
-        public void LoadAchievementDescriptions(Action<IAchievementDescription[]> callback) =>
-            callback?.Invoke(new IAchievementDescription[0]);
+        public void LoadAchievements(Action<IAchievement[]> callback)
+        {
+            LoadKruzicAchievements(list => callback?.Invoke(list.Select(a => (IAchievement)new Impl.Achievement(
+                a.id,
+                a.target is int target && target > 0 ? 100.0 * a.progress / target : a.unlockedAt != null ? 100 : 0,
+                a.unlockedAt != null,
+                a.hidden,
+                ParseDate(a.unlockedAt))).ToArray()));
+        }
 
-        public void LoadAchievements(Action<IAchievement[]> callback) =>
-            callback?.Invoke(new IAchievement[0]);
+        // shortcut: image stays null (iconUrl would need a UnityWebRequest download), add it if a game shows these icons
+        public void LoadAchievementDescriptions(Action<IAchievementDescription[]> callback)
+        {
+            LoadKruzicAchievements(list => callback?.Invoke(list.Select(a => (IAchievementDescription)new AchievementDescription(
+                a.id, a.name, null, a.description, a.description, a.hidden, a.points)).ToArray()));
+        }
 
-        public void ShowAchievementsUI() => Logger.Warning("Achievements are not supported on Kružić yet");
+        /// <summary>Kružić prikazuje dostignuća na profilu i stranici igre; u igri nema ugrađenog prozora.</summary>
+        public void ShowAchievementsUI() => Logger.Warning("ShowAchievementsUI: not supported on Kružić, draw your own from LoadAchievements");
+
+        private static void LoadKruzicAchievements(Action<Achievement[]> callback)
+        {
+            Protocol.GetAchievements((result, error) =>
+            {
+                if (error != null) Logger.Error($"LoadAchievements failed: {error}");
+                callback(result?.achievements ?? new Achievement[0]);
+            });
+        }
+
+        private static DateTime ParseDate(string iso) =>
+            iso != null && DateTime.TryParse(iso, null, System.Globalization.DateTimeStyles.RoundtripKind, out var date) ? date : DateTime.MinValue;
 
         #endregion
     }

@@ -391,7 +391,8 @@ Social.LoadScores("bestScore", scores => { });
 - `LoadFriends` puni `localUser.friends` Kružić prijateljima.
 - `ReportScore` upisuje rezultat samo ako je bolji od dosadašnjeg. Rezultat šalje igra, pa se smatra neproverenim.
 - `LoadScores(ILeaderboard)` poštuje `range`; `UserScope.FriendsOnly` i `SetUserFilter` gledaju prvih 100 mesta. `userID` u rezultatima je javni ID igrača.
-- Dostignuća još ne postoje na Kružiću: `ReportProgress` vraća `false`, a liste su prazne. `ShowLeaderboardUI` i `ShowAchievementsUI` ne prikazuju ništa.
+- Dostignuća su ona iz kontrolne table (ID je API naziv). `ReportProgress(id, procenat)` dostignuću sa ciljem upisuje srazmeran napredak, a bez cilja ga otključava na 100. Obaveštenje o otključavanju prikazuje platforma, pa ga igra ne prikazuje. Gost ne može da otključa dostignuće.
+- `LoadAchievementDescriptions` ne učitava ikonice (`image` je `null`). `ShowLeaderboardUI` i `ShowAchievementsUI` ne prikazuju ništa: Kružić ih prikazuje na profilu i stranici igre.
 
 ### Sve poruke platforme (`Protocol`)
 
