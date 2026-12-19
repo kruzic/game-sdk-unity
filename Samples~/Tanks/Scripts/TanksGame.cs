@@ -39,10 +39,7 @@ namespace Kruzic.Samples.Tanks
             ((KruzicTransport)NetworkManager.Singleton.NetworkConfig.NetworkTransport).OnHostMigrated +=
                 room => _centerText.text = "Domaćin je izašao. Igra počinje ispočetka…";
 
-            ShowMenu("Učitavanje…", false);
-            _sdk.Supports("rooms", ok => ShowMenu(
-                ok ? (Input.touchSupported ? "Vozite levim palcem, pucajte desnim." : "Vozite sa WASD, pucajte razmakom ili klikom.")
-                   : "Igra za više igrača radi na kruzic.rs i u Kružić aplikaciji.", ok));
+            ShowMenu(Input.touchSupported ? "Vozite levim palcem, pucajte desnim." : "Vozite sa WASD, pucajte razmakom ili klikom.", true);
         }
 
         void QuickPlay() => WhenSignedIn(() =>
@@ -61,11 +58,20 @@ namespace Kruzic.Samples.Tanks
             _sdk.CreateRoom(new CreateRoomOptions { maxPlayers = 4, invitePopup = true }, OnRoom);
         });
 
-        void WhenSignedIn(System.Action then) => _sdk.IsSignedIn(signedIn =>
+        // Buttons always answer: no rooms here, not signed in, or the room itself fails all say why
+        void WhenSignedIn(System.Action then)
         {
-            if (signedIn) then();
-            else ShowMenu("Prijavite se na Kružić da biste igrali sa drugima.", true);
-        });
+            ShowMenu("Povezivanje…", false);
+            _sdk.Supports("rooms", rooms =>
+            {
+                if (!rooms) ShowMenu("Igra za više igrača ovde nije uključena. Probajte na kruzic.rs ili u Kružić aplikaciji.", true);
+                else _sdk.IsSignedIn(signedIn =>
+                {
+                    if (signedIn) then();
+                    else ShowMenu("Prijavite se na Kružić da biste igrali sa drugima.", true);
+                });
+            });
+        }
 
         void OnRoom(GameRoom room, string error)
         {

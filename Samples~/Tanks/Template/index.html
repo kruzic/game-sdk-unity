@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #1a1f29; }
+    #game { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+    #bar { position: fixed; left: 25%; right: 25%; top: 50%; height: 6px; border-radius: 3px; background: #2c3442; }
+    #bar i { display: block; width: 0; height: 100%; border-radius: 3px; background: #2a73ff; }
+  </style>
+</head>
+<body>
+  <!-- Full-bleed canvas for Kružić: no Unity frame, logo, footer or fullscreen button -->
+  <canvas id="game" tabindex="-1"></canvas>
+  <div id="bar"><i></i></div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    var bar = document.getElementById("bar");
+    createUnityInstance(document.getElementById("game"), {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+      memoryUrl: "Build/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      matchWebGLCanvasToContainer: true,
+    }, function (progress) {
+      bar.firstChild.style.width = 100 * progress + "%";
+    }).then(function () {
+      bar.remove();
+    }).catch(function (error) {
+      bar.textContent = error;
+    });
+  </script>
+</body>
+</html>
