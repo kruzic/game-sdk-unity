@@ -280,6 +280,8 @@ transport.OnHostMigrated += room =>
 - Sobe, pa ni transport, ne rade u Editoru; probajte u WebGL build-u na Kružiću.
 - Ostale poruke u istoj sobi (`room.Send`) i dalje rade, samo ne koristite vrste koje počinju sa `ngo`.
 
+Ceo primer je igra „Tenkovi“ (Package Manager > Samples, vidi `Samples~/Tanks/README.md`).
+
 ### Ekipa i Discord poziv
 
 ```csharp
