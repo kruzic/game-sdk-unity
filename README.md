@@ -321,6 +321,31 @@ if (KruzicSDK.Instance.IsInIframe())
 }
 ```
 
+### Unity `Social` API
+
+Igre koje već koriste `UnityEngine.SocialPlatforms` (kao za Game Center ili Google Play Games) rade na Kružiću bez izmena: postavite Kružić kao aktivnu platformu.
+
+```csharp
+using UnityEngine.SocialPlatforms;
+
+KruzicSocialPlatform.Activate();
+
+Social.localUser.Authenticate((ok, error) =>
+{
+    if (ok) Debug.Log($"Zdravo, {Social.localUser.userName}");
+});
+
+// ID leaderboarda je polje iz šeme podataka igre (mora imati clientWrite)
+Social.ReportScore(1200, "bestScore", ok => { });
+Social.LoadScores("bestScore", scores => { });
+```
+
+- `localUser` je Kružić nalog. Gostu `Authenticate` nudi prijavu i vraća `false`; posle prijave pozovite ga ponovo.
+- `LoadFriends` puni `localUser.friends` Kružić prijateljima.
+- `ReportScore` upisuje rezultat samo ako je bolji od dosadašnjeg. Rezultat šalje igra, pa se smatra neproverenim.
+- `LoadScores(ILeaderboard)` poštuje `range`; `UserScope.FriendsOnly` i `SetUserFilter` gledaju prvih 100 mesta. `userID` u rezultatima je javni ID igrača.
+- Dostignuća još ne postoje na Kružiću: `ReportProgress` vraća `false`, a liste su prazne. `ShowLeaderboardUI` i `ShowAchievementsUI` ne prikazuju ništa.
+
 ### Sve poruke platforme (`Protocol`)
 
 `KruzicSDK.Instance.Protocol` ima po jedan poziv za svaku poruku platforme, generisan iz istog opisa kao JavaScript SDK. Nova mogućnost platforme radi u Unity-ju čim izađe nova verzija paketa, i pre nego što dobije metodu iznad. Callback dobija odgovor i `null`, ili podrazumevanu vrednost i grešku.
