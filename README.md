@@ -6,6 +6,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 - Unity 2020.3 ili noviji
 - WebGL build target
+- Newtonsoft.Json (`com.unity.nuget.newtonsoft-json`): Package Manager ga dodaje sam uz ovaj paket
 
 ## Instalacija
 
@@ -19,6 +20,7 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 1. Preuzmi ovaj repozitorijum
 2. Kopiraj `Runtime` folder u `Assets/Kruzic` folder tvog projekta
+3. Dodaj paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
 
 ## Brzi početak
 
@@ -318,6 +320,28 @@ if (KruzicSDK.Instance.IsInIframe())
     // Igra je na Kružić platformi
 }
 ```
+
+### Sve poruke platforme (`Protocol`)
+
+`KruzicSDK.Instance.Protocol` ima po jedan poziv za svaku poruku platforme, generisan iz istog opisa kao JavaScript SDK. Nova mogućnost platforme radi u Unity-ju čim izađe nova verzija paketa, i pre nego što dobije metodu iznad. Callback dobija odgovor i `null`, ili podrazumevanu vrednost i grešku.
+
+```csharp
+KruzicSDK.Instance.Protocol.GetTheme((theme, error) =>
+{
+    if (error == null) Debug.Log($"Tema: {theme}");
+});
+
+KruzicSDK.Instance.Protocol.Haptic(new HapticPayload { style = "success" });
+
+// Svi događaji platforme, kao ime i JSON (imena su u HostEvents)
+KruzicSDK.Instance.OnHostEvent += (name, json) =>
+{
+    if (name == HostEvents.UserChanged)
+        Debug.Log(ProtocolJson.Read<UserChangedEvent>(json).userId);
+};
+```
+
+`Runtime/Generated/KruzicProtocol.g.cs` se ne menja ručno: pravi se iz `packages/game-sdk/src/protocol.ts` u repozitorijumu platforme.
 
 ## Editor/Dev Mode
 
