@@ -202,6 +202,48 @@ sdk.ClearJoinable();          // zatvara grupu
 sdk.SetGameplayActive(true);  // runda traje: pozivi čekaju do false
 ```
 
+### Igra za više igrača bez servera
+
+Platforma prenosi poruke između igrača; prvi igrač je domaćin i jedini menja zajedničko stanje.
+Poruke i stanje su JSON tekst (`JsonUtility.ToJson` / `FromJson`), do 15 KiB.
+
+```csharp
+var sdk = KruzicSDK.Instance;
+sdk.Supports("rooms", ok => multiplayerButton.SetActive(ok));
+
+sdk.CreateRoom(new CreateRoomOptions { maxPlayers = 4 }, (room, error) =>
+{
+    if (room == null) { Debug.Log(error); return; }
+    room.On("move", (json, from) => ApplyMove(JsonUtility.FromJson<Move>(json), from));
+    room.OnStateChanged += json => Show(JsonUtility.FromJson<Board>(json));
+    room.OnPlayersChanged += players => DrawLobby(players);
+    room.OnClosed += reason => ShowMenu(reason); // "left", "lost", "replaced", ...
+    room.Send("move", JsonUtility.ToJson(new Move { x = 1, y = 2 }));
+    if (room.IsHost) room.SetState(JsonUtility.ToJson(board));
+});
+
+// Prijatelj koji prihvati poziv dobija kod
+sdk.OnJoin += code => sdk.JoinRoom(code, (room, error) => { /* ... */ });
+```
+
+- `JoinOrCreateRoom(key, options, cb)` stavlja u istu sobu sve sa istim ključem: `Room.id` iz Discord poziva ili `Party.id`.
+- `FindMatch(maxPlayers, ranked, cb)` traži nepoznatog protivnika; domaćin neka pozove `room.SetPublic(false)` kada igra počne.
+- `SetState` zamenjuje celo stanje (JS SDK spaja delove). Poruka ili stanje preko 15 KiB baca `TOO_BIG`.
+- Do 30 poruka u sekundi; ostale čekaju red.
+- Kada veza pukne, platforma sama ponovo ulazi u sobu i igrač 30 s čuva mesto. Poruke poslate njemu u međuvremenu se gube, a po povratku stižu `OnStateChanged` i `OnPlayersChanged`.
+- Sobe ne rade u Editoru; probajte ih u WebGL build-u na Kružiću.
+
+### Ekipa i Discord poziv
+
+```csharp
+sdk.GetParty(party => { if (party != null) Debug.Log($"{party.members.Length} u ekipi"); });
+sdk.OnPartyChanged += party => { /* null: igrač više nije u ekipi */ };
+sdk.GetRoom(room => { if (room != null) Debug.Log($"{room.players.Length} u Discord pozivu"); });
+sdk.OnRoomChanged += room => { };
+```
+
+`Room.players` nose Discord ID, ne Kružić ID.
+
 ### Pauza
 
 ```csharp

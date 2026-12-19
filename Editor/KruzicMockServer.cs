@@ -179,6 +179,11 @@ namespace Kruzic.GameSDK.Editor
                         responseData = "{\"invited\":1}";
                         break;
 
+                    case "GET_PARTY":
+                    case "GET_ROOM":
+                        responseData = null;
+                        break;
+
                     case "GET_PENDING_JOIN":
                         responseData = pendingJoin != null ? "{\"joinSecret\":\"" + pendingJoin + "\"}" : null;
                         pendingJoin = null;

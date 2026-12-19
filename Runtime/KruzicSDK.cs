@@ -10,7 +10,7 @@ namespace Kruzic.GameSDK
     /// SDK za integraciju igara sa Kruzic platformom.
     /// Omogucava pristup korisnickim podacima i cuvanje podataka igre.
     /// </summary>
-    public class KruzicSDK : MonoBehaviour
+    public partial class KruzicSDK : MonoBehaviour
     {
         private static KruzicSDK _instance;
         public static KruzicSDK Instance
@@ -183,6 +183,9 @@ namespace Kruzic.GameSDK
                     case "FRIENDS_PRESENCE_CHANGED":
                         OnFriendsPresenceChanged?.Invoke(ParseArray<FriendPresence>(e.data));
                         break;
+                    default:
+                        HandleSocialEvent(e.@event, e.data);
+                        break;
                 }
             }
             catch (Exception ex)
@@ -239,7 +242,8 @@ namespace Kruzic.GameSDK
         public event Action<FriendPresence[]> OnFriendsPresenceChanged;
 
         /// <summary>
-        /// Da li platforma podržava funkciju: "invites", "events", "friends", "presence", "presence-events".
+        /// Da li platforma podržava funkciju: "invites", "events", "friends", "presence", "presence-events",
+        /// "party", "room", "rooms", "matchmaking", "ratings".
         /// Starije verzije aplikacije vraćaju false za pozive.
         /// </summary>
         public void Supports(string feature, Action<bool> callback)
