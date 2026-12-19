@@ -53,6 +53,9 @@ namespace Kruzic.GameSDK
         public const string SetMenuItems = "SET_MENU_ITEMS";
         public const string ScheduleReminder = "SCHEDULE_REMINDER";
         public const string CancelReminder = "CANCEL_REMINDER";
+        public const string GetAchievements = "GET_ACHIEVEMENTS";
+        public const string UnlockAchievement = "UNLOCK_ACHIEVEMENT";
+        public const string SetAchievementProgress = "SET_ACHIEVEMENT_PROGRESS";
     }
 
     /// <summary>Events the platform sends unasked (KruzicSDK.OnHostEvent).</summary>
@@ -96,6 +99,7 @@ namespace Kruzic.GameSDK
         public const string SafeArea = "safe-area";
         public const string Menu = "menu";
         public const string Reminders = "reminders";
+        public const string Achievements = "achievements";
     }
 
     [Serializable]
@@ -486,6 +490,69 @@ namespace Kruzic.GameSDK
     public class CancelReminderPayload
     {
         public string key;
+    }
+
+    /// <summary>Dostignuća igre sa stanjem igrača (`getAchievements`).</summary>
+    [Serializable]
+    public class AchievementsResult
+    {
+        public Achievement[] achievements;
+        /// <summary>Osvojeni poeni igrača u ovoj igri i zbir svih.</summary>
+        public AchievementsResultPoints points;
+    }
+
+    /// <summary>Dostignuće igre, kako ga je tim podesio u kontrolnoj tabli (Integracija → Dostignuća). Skriveno dostignuće koje igrač još nema dolazi bez naziva, opisa i ikonice.</summary>
+    [Serializable]
+    public class Achievement
+    {
+        /// <summary>API naziv iz kontrolne table; njega prosleđujete `unlockAchievement`.</summary>
+        public string id;
+        public string name;
+        public string description;
+        public string iconUrl;
+        /// <summary>Poeni koje igrač dobija; svi poeni igre zajedno su najviše 1000.</summary>
+        public int points;
+        public bool hidden;
+        /// <summary>Cilj za `setAchievementProgress`; `null` znači da se otključava odjednom.</summary>
+        public int? target;
+        /// <summary>Napredak igrača, 0 do `target` (ili 1 kada nema cilja).</summary>
+        public int progress;
+        /// <summary>ISO vreme otključavanja; `null` dok je zaključano.</summary>
+        public string unlockedAt;
+        /// <summary>Procenat prijavljenih igrača igre koji ga imaju, 0-100; `null` dok niko nije igrao.</summary>
+        public int? percent;
+    }
+
+    [Serializable]
+    public class AchievementsResultPoints
+    {
+        public int earned;
+        public int total;
+    }
+
+    [Serializable]
+    public class UnlockAchievementPayload
+    {
+        public string id;
+    }
+
+    /// <summary>Ishod `unlockAchievement` i `setAchievementProgress`.</summary>
+    [Serializable]
+    public class AchievementUpdate
+    {
+        /// <summary>Da li je dostignuće sada otključano (i ako je bilo i ranije). Za goste `false`.</summary>
+        public bool unlocked;
+        /// <summary>Ovaj poziv ga je otključao: platforma je prikazala obaveštenje.</summary>
+        public bool newlyUnlocked;
+        /// <summary>Napredak posle poziva.</summary>
+        public int progress;
+    }
+
+    [Serializable]
+    public class SetAchievementProgressPayload
+    {
+        public string id;
+        public float value;
     }
 
     [Serializable]
@@ -965,6 +1032,36 @@ namespace Kruzic.GameSDK
             _sdk.SendProtocolRequest(MessageTypes.CancelReminder, payload == null ? "" : ProtocolJson.Write(payload), r =>
             {
                 callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>GET_ACHIEVEMENTS</summary>
+        public void GetAchievements(Action<AchievementsResult, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.GetAchievements, "", r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<AchievementsResult>(r.data), null);
+                else callback?.Invoke(default(AchievementsResult), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>UNLOCK_ACHIEVEMENT</summary>
+        public void UnlockAchievement(UnlockAchievementPayload payload, Action<AchievementUpdate, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.UnlockAchievement, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<AchievementUpdate>(r.data), null);
+                else callback?.Invoke(default(AchievementUpdate), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>`value` is the total progress, not a delta.</summary>
+        public void SetAchievementProgress(SetAchievementProgressPayload payload, Action<AchievementUpdate, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.SetAchievementProgress, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<AchievementUpdate>(r.data), null);
+                else callback?.Invoke(default(AchievementUpdate), r.error ?? "error");
             }, timeout);
         }
     }
