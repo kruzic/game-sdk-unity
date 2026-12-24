@@ -133,6 +133,18 @@ KruzicSDK.Instance.GetData<PlayerData>("player", (data) =>
 });
 ```
 
+`null` znači ili da ništa nije sačuvano ili da učitavanje nije uspelo. Da ne biste novim početkom
+pregazili pravi napredak, koristite verziju sa greškom (postoji i za `LoadProgress` i `GetHighScore`):
+
+```csharp
+KruzicSDK.Instance.GetData<PlayerData>("player", (data, error) =>
+{
+    if (error != null) ShowRetry();      // nije učitano: ne upisujte ništa
+    else if (data == null) NewGame();    // ništa nije sačuvano
+    else Load(data);
+});
+```
+
 #### `SetData<T>(string key, T value, Action<bool> callback = null)`
 
 Čuva vrednost za trenutnog korisnika. Vrednost mora biti serijalizabilna.

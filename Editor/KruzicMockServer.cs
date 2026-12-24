@@ -280,9 +280,9 @@ namespace Kruzic.GameSDK.Editor
 
             if (mockData.TryGetValue(request.key, out MockDataEntry entry))
             {
-                var wrapper = new DataWrapper { value = entry.value };
                 Debug.Log($"[Kruzic SDK Mock] GetData '{request.key}': {entry.value}");
-                return JsonUtility.ToJson(wrapper);
+                // Like the platform: the saved text as a JSON string
+                return ProtocolJson.Write(entry.value);
             }
 
             Debug.Log($"[Kruzic SDK Mock] GetData '{request.key}': not found");
@@ -460,12 +460,6 @@ namespace Kruzic.GameSDK.Editor
         private class SetDataPayload
         {
             public string key;
-            public string value;
-        }
-
-        [System.Serializable]
-        private class DataWrapper
-        {
             public string value;
         }
 
