@@ -71,7 +71,8 @@ var KruzicSDKPlugin = {
                         type: data.type,
                         requestId: data.requestId,
                         success: data.success,
-                        data: data.data ? JSON.stringify(KruzicState.roomJson(data.data)) : null,
+                        // 0, false and "" are answers too (a saved value can be any of them)
+                        data: data.data != null ? JSON.stringify(KruzicState.roomJson(data.data)) : null,
                         error: data.error
                     };
                     var responseJson = JSON.stringify(responseForUnity);

@@ -447,32 +447,45 @@ namespace Kruzic.GameSDK
         }
 
         /// <summary>
-        /// Učitava sačuvanu vrednost za trenutnog korisnika.
+        /// Učitava sačuvanu vrednost za trenutnog korisnika. null znači i "ništa nije sačuvano" i
+        /// "učitavanje nije uspelo"; verzija sa (data, error) ih razlikuje.
         /// </summary>
         public void GetData<T>(string key, Action<T> callback) where T : class
+        {
+            GetData<T>(key, (data, error) => callback?.Invoke(data));
+        }
+
+        /// <summary>
+        /// Učitava sačuvanu vrednost za trenutnog korisnika. Kada učitavanje ne uspe, error nije null:
+        /// tada ne upisujte novi početak preko mogućeg pravog napretka. data i error su null kada ništa nije sačuvano.
+        /// </summary>
+        public void GetData<T>(string key, Action<T, string> callback) where T : class
         {
             var payload = new GetDataPayload { key = key };
             SendRequest("GET_USER_DATA", payload, (response) =>
             {
-                if (response.success && !string.IsNullOrEmpty(response.data))
+                T data = null;
+                string error = null;
+                if (!response.success)
+                {
+                    error = string.IsNullOrEmpty(response.error) ? "error" : response.error;
+                    Logger.Error($"GetData failed: {error}");
+                }
+                else if (!string.IsNullOrEmpty(response.data))
                 {
                     try
                     {
-                        // Parse the wrapper object from platform response
-                        var data = JsonUtility.FromJson<T>(response.data);
-                        callback?.Invoke(data);
-                        return;
+                        // SetData saves the object as JSON text, so it comes back as a JSON string
+                        var json = response.data[0] == '"' ? ProtocolJson.Read<string>(response.data) : response.data;
+                        data = JsonUtility.FromJson<T>(json);
                     }
                     catch (Exception e)
                     {
-                        Logger.Error($"Failed to parse data: {e.Message}. JSON: {response.data}");
+                        error = $"Failed to parse data: {e.Message}";
+                        Logger.Error($"{error}. JSON: {response.data}");
                     }
                 }
-                else if (!response.success)
-                {
-                    Logger.Error($"GetData failed: {response.error}");
-                }
-                callback?.Invoke(null);
+                callback?.Invoke(data, error);
             });
         }
 
@@ -661,6 +674,14 @@ namespace Kruzic.GameSDK
         }
 
         /// <summary>
+        /// Učitava napredak igre; error nije null kada učitavanje nije uspelo.
+        /// </summary>
+        public void LoadProgress<T>(Action<T, string> callback) where T : class
+        {
+            GetData("progress", callback);
+        }
+
+        /// <summary>
         /// Čuva high score.
         /// </summary>
         public void SaveHighScore(int score, Action<bool> callback = null)
@@ -673,10 +694,15 @@ namespace Kruzic.GameSDK
         /// </summary>
         public void GetHighScore(Action<int> callback)
         {
-            GetData<HighScoreData>("highscore", (data) =>
-            {
-                callback?.Invoke(data?.score ?? 0);
-            });
+            GetHighScore((score, error) => callback?.Invoke(score));
+        }
+
+        /// <summary>
+        /// Učitava high score; error nije null kada učitavanje nije uspelo (score je tada 0).
+        /// </summary>
+        public void GetHighScore(Action<int, string> callback)
+        {
+            GetData<HighScoreData>("highscore", (data, error) => callback?.Invoke(data?.score ?? 0, error));
         }
 
         #endregion
@@ -794,12 +820,6 @@ namespace Kruzic.GameSDK
     internal class SetDataPayload
     {
         public string key;
-        public string value;
-    }
-
-    [Serializable]
-    internal class DataWrapper
-    {
         public string value;
     }
 
