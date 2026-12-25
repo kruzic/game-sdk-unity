@@ -499,14 +499,29 @@ public class SaveManager : MonoBehaviour
 
 ## WebGL Build Settings
 
-Za optimalan rad na Kružić platformi, preporučujemo sledeća podešavanja:
+**Unity 6 i noviji:** izaberite **Kruzic > Build profil za Kružić**. Komanda pravi profil `Assets/Settings/Build Profiles/Kruzic.asset` i postavlja ga kao aktivan. Podešavanja su samo u tom profilu, pa se buildovi za druge platforme ne menjaju. Profil dodajte u git. Kada ažurirate SDK, pokrenite komandu ponovo.
 
-1. **Player Settings > Resolution and Presentation**
-   - Run In Background: ✓ Enabled
+Profil čuva svoju kopiju Player podešavanja iz trenutka kada je napravljen. Ime, verziju i ikonicu igre posle toga menjajte u samom profilu (**File > Build Profiles > Kruzic**).
 
-2. **Player Settings > Publishing Settings**
-   - Compression Format: Gzip ili Brotli
-   - Decompression Fallback: ✓ Enabled
+**Starije verzije:** ista podešavanja unesite ručno u **Player Settings** (ona koja vaša verzija ima).
+
+| Podešavanje | Vrednost | Zašto |
+|---|---|---|
+| Texture Compression | ASTC | Telefoni ne podržavaju DXT, pa bi ga raspakovali u memoriju. Računari bez ASTC-a rade isto to, ali imaju više memorije |
+| Code Optimization | Disk Size with LTO | Manje preuzimanje. Build traje duže |
+| IL2CPP Code Generation | Optimize for code size | Manje preuzimanje |
+| Strip Engine Code | uključeno | Izbacuje delove Unity-ja koje igra ne koristi |
+| Compression Format | Gzip | |
+| Decompression Fallback | uključeno | Igra radi i kada je aplikacija učitava sa telefona |
+| Name Files As Hashes | isključeno | Ista imena datoteka u svakoj verziji |
+| Data Caching | uključeno | Pretraživač čuva igru za sledeći put |
+| Enable Exceptions | Explicitly Thrown Exceptions Only | Sa „None“ svaki izuzetak zaustavlja igru, i kada ga kod hvata |
+| Target WebAssembly 2023 | uključeno | Manji i brži kod. Traži Safari (iOS) 16.4, Chrome 91 ili Firefox 89 |
+| Debug Symbols | Off | |
+| Enable Multithreading | isključeno | Kružić ne šalje zaglavlja koja niti traže |
+| Run In Background | uključeno | Igra prima poruke i kada nije u fokusu |
+
+Managed Stripping Level profil ne menja: viši nivo smanjuje igru, ali može da izbaci klase koje se koriste samo kroz JSON ili refleksiju. Probajte ga na svojoj igri.
 
 ## Licenca
 
