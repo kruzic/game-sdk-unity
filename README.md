@@ -316,6 +316,15 @@ Platforma ne zamrzava igru; WebGL nastavlja da radi u pozadini samo ako je
 `Application.runInBackground` uključen. U Editoru, prozor Mock Server ima
 dugmad za OnJoin, OnPause i OnResume.
 
+### Isečak ekrana (safe area)
+
+Dodajte komponentu **Kruzic → Safe Area Panel** na panel sa dugmadima, direktno ispod Canvas-a i razvučen
+preko celog ekrana. Panel ostaje van isečka za kameru i linije za početni ekran, i kad se telefon okrene.
+Kod nije potreban, a isto radi u aplikaciji Kružić, u pregledaču i u iOS i Android buildu.
+
+Za UI Toolkit ili sopstveni raspored koristite `SafeAreaPanel.Area` umesto `Screen.safeArea`: ista vrednost
+(pikseli ekrana, od donjeg levog ugla), ali tačna i na vebu.
+
 ### Helper metode
 
 #### `SaveProgress<T>(T progress, Action<bool> callback = null)`

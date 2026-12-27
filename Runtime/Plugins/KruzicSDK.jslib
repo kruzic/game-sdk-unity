@@ -134,6 +134,33 @@ var KruzicSDKPlugin = {
         } catch (e) {
             return true;
         }
+    },
+
+    // For SafeAreaPanel: how much of the canvas the notch and bars cover, as fractions: left, bottom, right, top.
+    // env() is the browser's own value; the Kružić app gives the same as variables, for pages without viewport-fit=cover.
+    KruzicSafeInsets: function(out) {
+        var probe = document.getElementById('kruzic-safe-area');
+        if (!probe) {
+            probe = document.createElement('div');
+            probe.id = 'kruzic-safe-area';
+            probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;' +
+                ['top', 'right', 'bottom', 'left'].map(function(side) {
+                    return 'padding-' + side + ':max(env(safe-area-inset-' + side + ',0px),var(--kruzic-safe-area-inset-' + side + ',0px))';
+                }).join(';');
+            document.body.appendChild(probe);
+        }
+        var css = getComputedStyle(probe);
+        var box = Module['canvas'].getBoundingClientRect();
+        var px = [
+            parseFloat(css.paddingLeft) - box.left,
+            parseFloat(css.paddingBottom) - (window.innerHeight - box.bottom),
+            parseFloat(css.paddingRight) - (window.innerWidth - box.right),
+            parseFloat(css.paddingTop) - box.top
+        ];
+        for (var i = 0; i < 4; i++) {
+            var size = i % 2 ? box.height : box.width;
+            HEAPF32[(out >> 2) + i] = size > 0 ? Math.max(0, px[i]) / size : 0;
+        }
     }
 };
 
