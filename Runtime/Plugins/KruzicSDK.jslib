@@ -136,9 +136,9 @@ var KruzicSDKPlugin = {
         }
     },
 
-    // For SafeAreaPanel: how much of the canvas the notch and bars cover, as fractions: left, bottom, right, top.
+    // For WebSafeArea.c: takes the notch and bars out of Unity's safe area (floats x, y, width, height from the bottom left).
     // env() is the browser's own value; the Kružić app gives the same as variables, for pages without viewport-fit=cover.
-    KruzicSafeInsets: function(out) {
+    KruzicTrimSafeArea: function(rect) {
         var probe = document.getElementById('kruzic-safe-area');
         if (!probe) {
             probe = document.createElement('div');
@@ -149,18 +149,21 @@ var KruzicSDKPlugin = {
                 }).join(';');
             document.body.appendChild(probe);
         }
+        var canvas = Module['canvas'];
+        var box = canvas.getBoundingClientRect();
+        if (!box.width || !box.height) return;
         var css = getComputedStyle(probe);
-        var box = Module['canvas'].getBoundingClientRect();
-        var px = [
-            parseFloat(css.paddingLeft) - box.left,
-            parseFloat(css.paddingBottom) - (window.innerHeight - box.bottom),
-            parseFloat(css.paddingRight) - (window.innerWidth - box.right),
-            parseFloat(css.paddingTop) - box.top
-        ];
-        for (var i = 0; i < 4; i++) {
-            var size = i % 2 ? box.height : box.width;
-            HEAPF32[(out >> 2) + i] = size > 0 ? Math.max(0, px[i]) / size : 0;
-        }
+        var sx = canvas.width / box.width, sy = canvas.height / box.height;
+        // The tighter of the two, so nothing is counted twice if Unity reports the notch itself
+        var i = rect >> 2;
+        var left = Math.max(HEAPF32[i], (parseFloat(css.paddingLeft) - box.left) * sx);
+        var bottom = Math.max(HEAPF32[i + 1], (parseFloat(css.paddingBottom) - (window.innerHeight - box.bottom)) * sy);
+        var right = Math.min(HEAPF32[i] + HEAPF32[i + 2], canvas.width - (parseFloat(css.paddingRight) - (window.innerWidth - box.right)) * sx);
+        var top = Math.min(HEAPF32[i + 1] + HEAPF32[i + 3], canvas.height - (parseFloat(css.paddingTop) - box.top) * sy);
+        HEAPF32[i] = left;
+        HEAPF32[i + 1] = bottom;
+        HEAPF32[i + 2] = right - left;
+        HEAPF32[i + 3] = top - bottom;
     }
 };
 

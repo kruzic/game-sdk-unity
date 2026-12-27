@@ -318,12 +318,9 @@ dugmad za OnJoin, OnPause i OnResume.
 
 ### Isečak ekrana (safe area)
 
-Dodajte komponentu **Kruzic → Safe Area Panel** na panel sa dugmadima, direktno ispod Canvas-a i razvučen
-preko celog ekrana. Panel ostaje van isečka za kameru i linije za početni ekran, i kad se telefon okrene.
-Kod nije potreban, a isto radi u aplikaciji Kružić, u pregledaču i u iOS i Android buildu.
-
-Za UI Toolkit ili sopstveni raspored koristite `SafeAreaPanel.Area` umesto `Screen.safeArea`: ista vrednost
-(pikseli ekrana, od donjeg levog ugla), ali tačna i na vebu.
+Nema šta da se poziva: kad je paket u projektu, Unity-jev `Screen.safeArea` je tačan i u Web buildu. Igra ili
+asset koji ga već koristi ostaje van isečka za kameru i linije za početni ekran bez izmena. Čitajte ga u `Update`,
+jer se menja kad se telefon okrene.
 
 ### Helper metode
 
