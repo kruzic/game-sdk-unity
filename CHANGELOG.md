@@ -2,6 +2,10 @@
 
 Verzija prati `@kruzic/game-sdk`: ista prva dva broja znače iste mogućnosti platforme.
 
+## 0.20.4
+
+- **Kruzic > Build profil za Kružić** (Unity 6 i noviji): pravi Web build profil sa podešavanjima za Kružić. Podešavanja ostalih buildova se ne menjaju.
+
 ## 0.20.3
 
 - Unity-jev `Screen.safeArea` je tačan i u Web buildu: igra koja ga koristi ostaje van isečka za kameru bez izmena.
