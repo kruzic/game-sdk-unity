@@ -1,6 +1,11 @@
 # Kružić Game SDK za Unity
 
-SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
+Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na [Kružiću](https://www.kruzic.rs).
+
+- Uputstva po temama: [support.kruzic.rs](https://support.kruzic.rs/developeri/sdk/uvod/)
+- Build i otpremanje: [Unity igra na Kružiću](https://support.kruzic.rs/developeri/unity/)
+- Primer igre za četiri igrača: „Tenkovi“ (Package Manager > Samples)
+- Šta je novo: [CHANGELOG.md](CHANGELOG.md)
 
 ## Zahtevi
 
@@ -12,15 +17,15 @@ SDK za integraciju Unity igara sa [Kružić](https://kruzic.rs) platformom.
 
 ### Opcija 1: Unity Package Manager (preporučeno)
 
-1. Otvori **Window > Package Manager**
-2. Klikni **+** dugme i izaberi **Add package from git URL...**
-3. Unesi: `https://github.com/kruzic/game-sdk-unity.git`
+1. Otvorite **Window > Package Manager**
+2. Kliknite **+** i izaberite **Add package from git URL...**
+3. Unesite: `https://github.com/kruzic/game-sdk-unity.git`
 
 ### Opcija 2: Ručna instalacija
 
-1. Preuzmi ovaj repozitorijum
-2. Kopiraj `Runtime` folder u `Assets/Kruzic` folder tvog projekta
-3. Dodaj paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
+1. Preuzmite ovaj repozitorijum
+2. Kopirajte folder `Runtime` u `Assets/Kruzic` svog projekta
+3. Dodajte paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
 
 ## Brzi početak
 
@@ -31,16 +36,16 @@ public class GameManager : MonoBehaviour
 {
     void Start()
     {
-        // Obavesti platformu da je igra spremna
+        // Igra je učitana
         KruzicSDK.Instance.Ready();
 
-        // Proveri da li je korisnik prijavljen
+        // Da li je igrač prijavljen
         KruzicSDK.Instance.IsSignedIn((signedIn) =>
         {
             Debug.Log($"Korisnik prijavljen: {signedIn}");
         });
 
-        // Dobij podatke o korisniku
+        // Podaci o igraču
         KruzicSDK.Instance.GetUserDetails((user) =>
         {
             if (user != null)
@@ -52,13 +57,13 @@ public class GameManager : MonoBehaviour
 }
 ```
 
-## API Reference
+## API
 
 ### Inicijalizacija
 
 #### `KruzicSDK.Instance.Ready()`
 
-Obaveštava platformu da je igra učitana i spremna. Pozovi ovu metodu kada se igra inicijalizuje.
+Obaveštava platformu da je igra učitana i spremna. Pozovite ovu metodu kada je igra spremna za igranje.
 
 ```csharp
 void Start()
@@ -147,7 +152,7 @@ KruzicSDK.Instance.GetData<PlayerData>("player", (data, error) =>
 
 #### `SetData<T>(string key, T value, Action<bool> callback = null)`
 
-Čuva vrednost za trenutnog korisnika. Vrednost mora biti serijalizabilna.
+Čuva broj, tekst, `bool` ili klasu koju `JsonUtility` serijalizuje, do 1 KB po vrednosti. Broj u brojčanom polju može na rang-listu.
 
 ```csharp
 var data = new PlayerData { level = 5, coins = 100 };
@@ -155,6 +160,7 @@ KruzicSDK.Instance.SetData("player", data, (success) =>
 {
     Debug.Log($"Sačuvano: {success}");
 });
+KruzicSDK.Instance.SetData("best", 1200);
 ```
 
 #### `DeleteData(string key, Action<bool> callback = null)`
@@ -299,11 +305,11 @@ Ceo primer je igra „Tenkovi“ (Package Manager > Samples, vidi `Samples~/Tank
 ```csharp
 sdk.GetParty(party => { if (party != null) Debug.Log($"{party.members.Length} u ekipi"); });
 sdk.OnPartyChanged += party => { /* null: igrač više nije u ekipi */ };
-sdk.GetRoom(room => { if (room != null) Debug.Log($"{room.players.Length} u Discord pozivu"); });
+sdk.GetRoom(room => { if (room != null) Debug.Log($"{room.players.Length} u pozivu ili ekipi"); });
 sdk.OnRoomChanged += room => { };
 ```
 
-`Room.players` nose Discord ID, ne Kružić ID.
+`Room.players[].id` je Kružić ID igrača. Igrač bez naloga ima privremeni ID koji počinje sa `g_`.
 
 ### Pauza
 
@@ -350,7 +356,7 @@ KruzicSDK.Instance.LoadProgress<GameProgress>((progress) =>
 
 #### `SaveHighScore(int score, Action<bool> callback = null)`
 
-Čuva high score.
+Čuva rezultat kao broj pod ključem `highscore`. Za rang-listu na kontrolnoj tabli (**Podaci i rang-liste**) napravite brojčano polje `highscore` i uključite „Najbolji rezultat“, da bi ostao samo bolji.
 
 ```csharp
 KruzicSDK.Instance.SaveHighScore(1000);
@@ -358,7 +364,7 @@ KruzicSDK.Instance.SaveHighScore(1000);
 
 #### `GetHighScore(Action<int> callback)`
 
-Učitava high score.
+Učitava rezultat koji je sačuvao `SaveHighScore`, ili 0.
 
 ```csharp
 KruzicSDK.Instance.GetHighScore((score) =>
@@ -406,6 +412,20 @@ Social.LoadScores("bestScore", scores => { });
 - Dostignuća su ona iz kontrolne table (ID je API naziv). `ReportProgress(id, procenat)` dostignuću sa ciljem upisuje srazmeran napredak, a bez cilja ga otključava na 100. Obaveštenje o otključavanju prikazuje platforma, pa ga igra ne prikazuje. Gost ne može da otključa dostignuće.
 - `LoadAchievementDescriptions` ne učitava ikonice (`image` je `null`). `ShowLeaderboardUI` i `ShowAchievementsUI` ne prikazuju ništa: Kružić ih prikazuje na profilu i stranici igre.
 
+### Dostignuća i rezultati prijatelja
+
+```csharp
+var protocol = KruzicSDK.Instance.Protocol;
+protocol.UnlockAchievement(new UnlockAchievementPayload { id = "first_win" });
+protocol.SetAchievementProgress(new SetAchievementProgressPayload { id = "wins_100", value = 37 }); // ukupno, ne razlika
+
+// Rezultat runde i rezultati prijatelja iz iste runde
+protocol.SubmitResult(new SubmitResultPayload { field = "result", round = "2026-12-28", value = 3 }, (r, error) =>
+{
+    if (error == null) foreach (var f in r.friends) Debug.Log($"{f.rank}. {f.username}: {f.formattedValue}");
+});
+```
+
 ### Sve poruke platforme (`Protocol`)
 
 `KruzicSDK.Instance.Protocol` ima po jedan poziv za svaku poruku platforme, generisan iz istog opisa kao JavaScript SDK. Nova mogućnost platforme radi u Unity-ju čim izađe nova verzija paketa, i pre nego što dobije metodu iznad. Callback dobija odgovor i `null`, ili podrazumevanu vrednost i grešku.
@@ -430,13 +450,13 @@ KruzicSDK.Instance.OnHostEvent += (name, json) =>
 
 ## Editor/Dev Mode
 
-Kada razvijaš u Unity Editoru (van WebGL build-a), SDK automatski koristi `PlayerPrefs` za čuvanje podataka i vraća mock podatke za korisnika:
+U Unity Editoru SDK ne razgovara sa Kružićem: podatke čuva u `PlayerPrefs`, a igrač je probni:
 
 - `IsSignedIn` vraća `true`
 - `GetUserDetails` vraća dev korisnika sa ID-jem "dev-user"
 - `GetData`/`SetData` koriste `PlayerPrefs`
 
-Ovo omogućava testiranje bez potrebe za deploy-ovanjem na Kružić.
+Rang-liste, dostignuća, sobe i pozivi preko `Protocol` rade tek u Web buildu na Kružiću.
 
 ## Primer: Čuvanje napretka
 

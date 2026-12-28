@@ -31,6 +31,7 @@ namespace Kruzic.GameSDK
         public const string RoomsSend = "ROOMS_SEND";
         public const string RoomsSetState = "ROOMS_SET_STATE";
         public const string RoomsSetPublic = "ROOMS_SET_PUBLIC";
+        public const string RoomsList = "ROOMS_LIST";
         public const string RoomsLeave = "ROOMS_LEAVE";
         public const string RoomsReportResult = "ROOMS_REPORT_RESULT";
         public const string RequestSignIn = "REQUEST_SIGN_IN";
@@ -56,6 +57,8 @@ namespace Kruzic.GameSDK
         public const string GetAchievements = "GET_ACHIEVEMENTS";
         public const string UnlockAchievement = "UNLOCK_ACHIEVEMENT";
         public const string SetAchievementProgress = "SET_ACHIEVEMENT_PROGRESS";
+        public const string SubmitResult = "SUBMIT_RESULT";
+        public const string OpenFriendResults = "OPEN_FRIEND_RESULTS";
     }
 
     /// <summary>Events the platform sends unasked (KruzicSDK.OnHostEvent).</summary>
@@ -90,6 +93,7 @@ namespace Kruzic.GameSDK
         public const string Room = "room";
         public const string Rooms = "rooms";
         public const string Matchmaking = "matchmaking";
+        public const string RoomList = "room-list";
         public const string Theme = "theme";
         public const string Share = "share";
         public const string Ratings = "ratings";
@@ -100,6 +104,8 @@ namespace Kruzic.GameSDK
         public const string Menu = "menu";
         public const string Reminders = "reminders";
         public const string Achievements = "achievements";
+        public const string SignIn = "sign-in";
+        public const string FriendResults = "friend-results";
     }
 
     [Serializable]
@@ -250,6 +256,9 @@ namespace Kruzic.GameSDK
         public bool? @public;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public bool? invitePopup;
+        /// <summary>"create" (public): the room's tags; "quick": the filter.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, string> tags;
     }
 
     /// <summary>Soba kakvu platforma šalje igri kada uđe (ROOMS_OPEN).</summary>
@@ -274,6 +283,9 @@ namespace Kruzic.GameSDK
         public string id;
         public string username;
         public string avatarUrl;
+        /// <summary>false: igraču je pukla veza i njegovo mesto ga čeka do 30 s (vraća se sam). Igra može da pokaže „Ponovo se povezuje…" umesto da čeka u tišini. Nedostaje kod starijih platformi.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? connected;
     }
 
     [Serializable]
@@ -295,6 +307,32 @@ namespace Kruzic.GameSDK
     public class RoomsSetPublicPayload
     {
         public bool @public;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, string> tags;
+    }
+
+    /// <summary>Filter za `rooms.list` i `rooms.quickJoin`: soba mora imati sve navedene oznake.</summary>
+    [Serializable]
+    public class RoomFilter
+    {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, string> tags;
+        /// <summary>Samo sobe te veličine (2-8).</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public int? maxPlayers;
+    }
+
+    /// <summary>Javna soba sa slobodnim mestom, iz `rooms.list`.</summary>
+    [Serializable]
+    public class PublicRoom
+    {
+        /// <summary>Pošaljite u `rooms.join(code)`.</summary>
+        public string code;
+        /// <summary>Koliko igrača je unutra (javlja domaćin, može kasniti nekoliko sekundi).</summary>
+        public int players;
+        public int maxPlayers;
+        public Dictionary<string, string> tags;
+        public GameRoomPlayer host;
     }
 
     [Serializable]
@@ -483,7 +521,7 @@ namespace Kruzic.GameSDK
         public string key;
         public string title;
         public string body;
-        public float at;
+        public double at;
     }
 
     [Serializable]
@@ -501,7 +539,7 @@ namespace Kruzic.GameSDK
         public AchievementsResultPoints points;
     }
 
-    /// <summary>Dostignuće igre, kako ga je tim podesio u kontrolnoj tabli (Integracija → Dostignuća). Skriveno dostignuće koje igrač još nema dolazi bez naziva, opisa i ikonice.</summary>
+    /// <summary>Dostignuće igre, kako ga je tim podesio u kontrolnoj tabli (Dostignuća). Skriveno dostignuće koje igrač još nema dolazi bez naziva, opisa i ikonice.</summary>
     [Serializable]
     public class Achievement
     {
@@ -553,6 +591,72 @@ namespace Kruzic.GameSDK
     {
         public string id;
         public float value;
+    }
+
+    [Serializable]
+    public class SubmitResultPayload
+    {
+        public string field;
+        public string round;
+        public float? value;
+    }
+
+    /// <summary>Igrač i njegovi prijatelji u jednoj rundi (`submitResult`).</summary>
+    [Serializable]
+    public class FriendResults
+    {
+        /// <summary>Rezultat igrača koji važi: ako je rundu ponovio, prvi ili najbolji, kako je podešeno.</summary>
+        public RoundResult me;
+        /// <summary>Prijatelji sa rezultatom, od najboljeg; oni koji kriju svoju aktivnost nisu tu.</summary>
+        public FriendResult[] friends;
+        public WaitingFriend[] waiting;
+        /// <summary>Procenat igrača runde sa lošijim rezultatom, kada igrač nema prijatelje u igri a rundu je igralo bar 20 ljudi.</summary>
+        public int? betterThan;
+    }
+
+    /// <summary>Rezultat igrača u rundi (`submitResult`).</summary>
+    [Serializable]
+    public class RoundResult
+    {
+        /// <summary>Mesto među prijateljima; isti rezultat deli mesto. `null` kada nije rešeno ili polje nema poredak.</summary>
+        public int? rank;
+        /// <summary>`null` znači da runda nije rešena.</summary>
+        public float? value;
+        /// <summary>Spremno za prikaz po formatu iz kontrolne table, npr. „3/6“, „3:58“ ili „Nije rešeno“.</summary>
+        public string formattedValue;
+    }
+
+    /// <summary>Rezultat jednog prijatelja u istoj rundi.</summary>
+    [Serializable]
+    public class FriendResult
+    {
+        public string username;
+        public string avatarUrl;
+        public int? rank;
+        public float? value;
+        public string formattedValue;
+    }
+
+    /// <summary>Prijatelj koji igra ovu igru, a u ovoj rundi još nema rezultat.</summary>
+    [Serializable]
+    public class WaitingFriend
+    {
+        public string username;
+        public string avatarUrl;
+    }
+
+    [Serializable]
+    public class OpenFriendResultsPayload
+    {
+        public string field;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string round;
+    }
+
+    [Serializable]
+    public class OpenFriendResultsResponse
+    {
+        public bool opened;
     }
 
     [Serializable]
@@ -825,6 +929,16 @@ namespace Kruzic.GameSDK
             }, timeout);
         }
 
+        /// <summary>ROOMS_LIST</summary>
+        public void RoomsList(RoomFilter payload, Action<PublicRoom[], string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.RoomsList, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<PublicRoom[]>(r.data), null);
+                else callback?.Invoke(default(PublicRoom[]), r.error ?? "error");
+            }, timeout);
+        }
+
         /// <summary>ROOMS_LEAVE</summary>
         public void RoomsLeave(Action<string> callback = null, float timeout = 10f)
         {
@@ -1062,6 +1176,26 @@ namespace Kruzic.GameSDK
             {
                 if (r.success) callback?.Invoke(ProtocolJson.Read<AchievementUpdate>(r.data), null);
                 else callback?.Invoke(default(AchievementUpdate), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>`value` null: not solved. The same `round` string is the same puzzle, track or level.</summary>
+        public void SubmitResult(SubmitResultPayload payload, Action<FriendResults, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.SubmitResult, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<FriendResults>(r.data), null);
+                else callback?.Invoke(default(FriendResults), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>Kružić's own sheet; without `round`, the field's leaderboard among friends.</summary>
+        public void OpenFriendResults(OpenFriendResultsPayload payload, Action<OpenFriendResultsResponse, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.OpenFriendResults, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<OpenFriendResultsResponse>(r.data), null);
+                else callback?.Invoke(default(OpenFriendResultsResponse), r.error ?? "error");
             }, timeout);
         }
     }
