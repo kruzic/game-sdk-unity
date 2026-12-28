@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace Kruzic.GameSDK
@@ -450,21 +451,21 @@ namespace Kruzic.GameSDK
         /// Učitava sačuvanu vrednost za trenutnog korisnika. null znači i "ništa nije sačuvano" i
         /// "učitavanje nije uspelo"; verzija sa (data, error) ih razlikuje.
         /// </summary>
-        public void GetData<T>(string key, Action<T> callback) where T : class
+        public void GetData<T>(string key, Action<T> callback)
         {
             GetData<T>(key, (data, error) => callback?.Invoke(data));
         }
 
         /// <summary>
         /// Učitava sačuvanu vrednost za trenutnog korisnika. Kada učitavanje ne uspe, error nije null:
-        /// tada ne upisujte novi početak preko mogućeg pravog napretka. data i error su null kada ništa nije sačuvano.
+        /// tada ne upisujte novi početak preko mogućeg pravog napretka. data i error su null kada ništa nije sačuvano (0 ili false kada je T broj ili bool).
         /// </summary>
-        public void GetData<T>(string key, Action<T, string> callback) where T : class
+        public void GetData<T>(string key, Action<T, string> callback)
         {
             var payload = new GetDataPayload { key = key };
             SendRequest("GET_USER_DATA", payload, (response) =>
             {
-                T data = null;
+                T data = default(T);
                 string error = null;
                 if (!response.success)
                 {
@@ -477,7 +478,9 @@ namespace Kruzic.GameSDK
                     {
                         // SetData saves the object as JSON text, so it comes back as a JSON string
                         var json = response.data[0] == '"' ? ProtocolJson.Read<string>(response.data) : response.data;
-                        data = JsonUtility.FromJson<T>(json);
+                        data = typeof(T) == typeof(string) ? (T)(object)json
+                            : typeof(T).IsPrimitive ? ProtocolJson.Read<T>(json)
+                            : JsonUtility.FromJson<T>(json);
                     }
                     catch (Exception e)
                     {
@@ -490,13 +493,14 @@ namespace Kruzic.GameSDK
         }
 
         /// <summary>
-        /// Čuva vrednost za trenutnog korisnika.
+        /// Čuva vrednost za trenutnog korisnika: broj, tekst, bool ili klasu koju JsonUtility serijalizuje.
+        /// Broj sačuvan u brojčanom polju može na rang-listu.
         /// </summary>
         public void SetData<T>(string key, T value, Action<bool> callback = null)
         {
-            string valueJson = JsonUtility.ToJson(value);
-            var payload = new SetDataPayload { key = key, value = valueJson };
-            SendRequest("SET_USER_DATA", payload, (response) =>
+            // JsonUtility writes a bare number, string or bool as "{}"
+            JToken token = value is string || typeof(T).IsPrimitive ? (JToken)new JValue(value) : JsonUtility.ToJson(value);
+            SendRawRequest("SET_USER_DATA", ProtocolJson.Write(new SetUserDataPayload { key = key, value = token }), (response) =>
             {
                 if (!response.success)
                 {
@@ -682,11 +686,12 @@ namespace Kruzic.GameSDK
         }
 
         /// <summary>
-        /// Čuva high score.
+        /// Čuva rezultat kao broj pod ključem "highscore". Za rang-listu napravite brojčano polje "highscore" na
+        /// kontrolnoj tabli; uz „Najbolji rezultat“ platforma čuva samo bolji.
         /// </summary>
         public void SaveHighScore(int score, Action<bool> callback = null)
         {
-            SetData("highscore", new HighScoreData { score = score }, callback);
+            SetData("highscore", score, callback);
         }
 
         /// <summary>
@@ -702,7 +707,25 @@ namespace Kruzic.GameSDK
         /// </summary>
         public void GetHighScore(Action<int, string> callback)
         {
-            GetData<HighScoreData>("highscore", (data, error) => callback?.Invoke(data?.score ?? 0, error));
+            Protocol.GetUserData(new GetUserDataPayload { key = "highscore" }, (data, error) =>
+            {
+                if (error == null && data != null)
+                {
+                    try
+                    {
+                        // Before 0.20.1 the score was saved as {"score":n}, also as JSON text
+                        if (data.Type == JTokenType.String) data = JToken.Parse((string)data);
+                        callback?.Invoke((int)(data.Type == JTokenType.Object ? data["score"] : data), null);
+                        return;
+                    }
+                    catch (Exception e)
+                    {
+                        error = $"Failed to parse data: {e.Message}";
+                    }
+                }
+                if (error != null) Logger.Error($"GetHighScore failed: {error}");
+                callback?.Invoke(0, error);
+            });
         }
 
         #endregion
@@ -814,19 +837,6 @@ namespace Kruzic.GameSDK
     internal class GetDataPayload
     {
         public string key;
-    }
-
-    [Serializable]
-    internal class SetDataPayload
-    {
-        public string key;
-        public string value;
-    }
-
-    [Serializable]
-    internal class HighScoreData
-    {
-        public int score;
     }
 
 
