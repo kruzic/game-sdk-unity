@@ -281,8 +281,9 @@ namespace Kruzic.GameSDK.Editor
             if (mockData.TryGetValue(request.key, out MockDataEntry entry))
             {
                 Debug.Log($"[Kruzic SDK Mock] GetData '{request.key}': {entry.value}");
-                // Like the platform: the saved text as a JSON string
-                return ProtocolJson.Write(entry.value);
+                // Like the platform: saved text that is JSON comes back as that value
+                try { return Newtonsoft.Json.Linq.JToken.Parse(entry.value).ToString(Newtonsoft.Json.Formatting.None); }
+                catch (Newtonsoft.Json.JsonException) { return ProtocolJson.Write(entry.value); }
             }
 
             Debug.Log($"[Kruzic SDK Mock] GetData '{request.key}': not found");
@@ -305,12 +306,14 @@ namespace Kruzic.GameSDK.Editor
                 return null;
             }
 
-            var request = JsonUtility.FromJson<SetDataPayload>(payload);
+            var request = ProtocolJson.Read<SetUserDataPayload>(payload);
 
             var entry = new MockDataEntry
             {
                 key = request.key,
-                value = request.value
+                value = request.value?.Type == Newtonsoft.Json.Linq.JTokenType.String
+                    ? (string)request.value
+                    : request.value?.ToString(Newtonsoft.Json.Formatting.None) ?? "null"
             };
 
             mockData[request.key] = entry;
@@ -454,13 +457,6 @@ namespace Kruzic.GameSDK.Editor
         private class GetDataPayload
         {
             public string key;
-        }
-
-        [System.Serializable]
-        private class SetDataPayload
-        {
-            public string key;
-            public string value;
         }
 
         #endregion

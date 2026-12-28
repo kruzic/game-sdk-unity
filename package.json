@@ -1,13 +1,13 @@
 {
     "name": "rs.kruzic.game-sdk",
-    "version": "0.16.1",
-    "displayName": "Kruzic Game SDK",
-    "description": "SDK za integraciju igara sa Kruzic platformom. Omogucava pristup korisnickim podacima i cuvanje podataka igre.",
+    "version": "0.20.1",
+    "displayName": "Kružić Game SDK",
+    "description": "Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na Kružiću.",
     "unity": "2020.3",
     "dependencies": {
         "com.unity.nuget.newtonsoft-json": "3.2.1"
     },
-    "documentationUrl": "https://github.com/kruzic/game-sdk-unity",
+    "documentationUrl": "https://support.kruzic.rs/developeri/",
     "changelogUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/CHANGELOG.md",
     "licensesUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/LICENSE",
     "keywords": [
