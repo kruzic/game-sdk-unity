@@ -153,13 +153,15 @@ var KruzicSDKPlugin = {
         var box = canvas.getBoundingClientRect();
         if (!box.width || !box.height) return;
         var css = getComputedStyle(probe);
-        var sx = canvas.width / box.width, sy = canvas.height / box.height;
-        // The tighter of the two, so nothing is counted twice if Unity reports the notch itself
         var i = rect >> 2;
+        // Before Unity's first frame the canvas still has the browser's default size, but the engine already knows the real one
+        var width = Math.max(canvas.width, HEAPF32[i] + HEAPF32[i + 2]), height = Math.max(canvas.height, HEAPF32[i + 1] + HEAPF32[i + 3]);
+        var sx = width / box.width, sy = height / box.height;
+        // The tighter of the two, so nothing is counted twice if Unity reports the notch itself
         var left = Math.max(HEAPF32[i], (parseFloat(css.paddingLeft) - box.left) * sx);
         var bottom = Math.max(HEAPF32[i + 1], (parseFloat(css.paddingBottom) - (window.innerHeight - box.bottom)) * sy);
-        var right = Math.min(HEAPF32[i] + HEAPF32[i + 2], canvas.width - (parseFloat(css.paddingRight) - (window.innerWidth - box.right)) * sx);
-        var top = Math.min(HEAPF32[i + 1] + HEAPF32[i + 3], canvas.height - (parseFloat(css.paddingTop) - box.top) * sy);
+        var right = Math.min(HEAPF32[i] + HEAPF32[i + 2], width - (parseFloat(css.paddingRight) - (window.innerWidth - box.right)) * sx);
+        var top = Math.min(HEAPF32[i + 1] + HEAPF32[i + 3], height - (parseFloat(css.paddingTop) - box.top) * sy);
         HEAPF32[i] = left;
         HEAPF32[i + 1] = bottom;
         HEAPF32[i + 2] = right - left;

@@ -21,6 +21,10 @@ const { chromium } = require("playwright");
   assert.deepStrictEqual(await read(), [0, 0, 800, 1600]); // no notch: the engine's answer
   await set({ top: 60, bottom: 40, left: 0, right: 0 }); // the Kružić app, upright
   assert.deepStrictEqual(await read(), [0, 80, 800, 1400]);
+  // Before Unity's first frame: the engine knows the screen, the canvas still has the default 300x150
+  await page.evaluate(() => { unity.screen = [800, 1600]; unity.canvas.width = 300; unity.canvas.height = 150; });
+  assert.deepStrictEqual(await read(), [0, 80, 800, 1400]);
+  await page.evaluate(() => { unity.screen = null; fit(); });
   await page.setViewportSize({ width: 800, height: 400 }); // rotated
   await set({ top: 0, bottom: 20, left: 60, right: 50 });
   await page.evaluate(() => fit());

@@ -23,7 +23,7 @@ void KruzicHookSafeArea();
 
 static void engineSafeArea(Rect *r)
 {
-    *r = {0, 0, (float)EM_ASM_INT(return Module.canvas.width), (float)EM_ASM_INT(return Module.canvas.height)};
+    *r = {0, 0, (float)EM_ASM_INT(return Module.screen ? Module.screen[0] : Module.canvas.width), (float)EM_ASM_INT(return Module.screen ? Module.screen[1] : Module.canvas.height)};
 }
 
 extern "C" EMSCRIPTEN_KEEPALIVE void start(int registered)
