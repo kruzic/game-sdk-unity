@@ -2,7 +2,7 @@
 
 Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na [Kružiću](https://www.kruzic.rs).
 
-- Uputstva po temama, sa primerima u C#: [support.kruzic.rs/developeri](https://support.kruzic.rs/developeri/)
+- Uputstva po temama: [support.kruzic.rs](https://support.kruzic.rs/developeri/sdk/uvod/)
 - Build i otpremanje: [Unity igra na Kružiću](https://support.kruzic.rs/developeri/unity/)
 - Primer igre za četiri igrača: „Tenkovi“ (Package Manager > Samples)
 - Šta je novo: [CHANGELOG.md](CHANGELOG.md)

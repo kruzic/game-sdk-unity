@@ -7,7 +7,7 @@
     "dependencies": {
         "com.unity.nuget.newtonsoft-json": "3.2.1"
     },
-    "documentationUrl": "https://support.kruzic.rs/developeri/",
+    "documentationUrl": "https://support.kruzic.rs/developeri/sdk/uvod/",
     "changelogUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/CHANGELOG.md",
     "licensesUrl": "https://github.com/kruzic/game-sdk-unity/blob/main/LICENSE",
     "keywords": [
