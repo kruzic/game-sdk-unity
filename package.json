@@ -1,6 +1,6 @@
 {
     "name": "rs.kruzic.game-sdk",
-    "version": "0.20.2",
+    "version": "0.20.3",
     "displayName": "Kružić Game SDK",
     "description": "Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na Kružiću.",
     "unity": "2020.3",

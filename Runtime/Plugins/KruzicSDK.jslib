@@ -134,6 +134,38 @@ var KruzicSDKPlugin = {
         } catch (e) {
             return true;
         }
+    },
+
+    // For WebSafeArea.c: takes the notch and bars out of Unity's safe area (floats x, y, width, height from the bottom left).
+    // env() is the browser's own value; the Kružić app gives the same as variables, for pages without viewport-fit=cover.
+    KruzicTrimSafeArea: function(rect) {
+        var probe = document.getElementById('kruzic-safe-area');
+        if (!probe) {
+            probe = document.createElement('div');
+            probe.id = 'kruzic-safe-area';
+            probe.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;' +
+                ['top', 'right', 'bottom', 'left'].map(function(side) {
+                    return 'padding-' + side + ':max(env(safe-area-inset-' + side + ',0px),var(--kruzic-safe-area-inset-' + side + ',0px))';
+                }).join(';');
+            document.body.appendChild(probe);
+        }
+        var canvas = Module['canvas'];
+        var box = canvas.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        var css = getComputedStyle(probe);
+        var i = rect >> 2;
+        // Before Unity's first frame the canvas still has the browser's default size, but the engine already knows the real one
+        var width = Math.max(canvas.width, HEAPF32[i] + HEAPF32[i + 2]), height = Math.max(canvas.height, HEAPF32[i + 1] + HEAPF32[i + 3]);
+        var sx = width / box.width, sy = height / box.height;
+        // The tighter of the two, so nothing is counted twice if Unity reports the notch itself
+        var left = Math.max(HEAPF32[i], (parseFloat(css.paddingLeft) - box.left) * sx);
+        var bottom = Math.max(HEAPF32[i + 1], (parseFloat(css.paddingBottom) - (window.innerHeight - box.bottom)) * sy);
+        var right = Math.min(HEAPF32[i] + HEAPF32[i + 2], width - (parseFloat(css.paddingRight) - (window.innerWidth - box.right)) * sx);
+        var top = Math.min(HEAPF32[i + 1] + HEAPF32[i + 3], height - (parseFloat(css.paddingTop) - box.top) * sy);
+        HEAPF32[i] = left;
+        HEAPF32[i + 1] = bottom;
+        HEAPF32[i + 2] = right - left;
+        HEAPF32[i + 3] = top - bottom;
     }
 };
 
