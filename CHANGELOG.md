@@ -2,6 +2,10 @@
 
 Verzija prati `@kruzic/game-sdk`: ista prva dva broja znače iste mogućnosti platforme.
 
+## 0.20.3
+
+- Unity-jev `Screen.safeArea` je tačan i u Web buildu: igra koja ga koristi ostaje van isečka za kameru bez izmena.
+
 ## 0.20.2
 
 - `GetData` čita i brojeve i `bool`: `GetData<int>("level", …)`.

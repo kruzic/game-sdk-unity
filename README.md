@@ -322,6 +322,12 @@ Platforma ne zamrzava igru; WebGL nastavlja da radi u pozadini samo ako je
 `Application.runInBackground` uključen. U Editoru, prozor Mock Server ima
 dugmad za OnJoin, OnPause i OnResume.
 
+### Isečak ekrana (safe area)
+
+Nema šta da se poziva: kad je paket u projektu, Unity-jev `Screen.safeArea` je tačan i u Web buildu. Igra ili
+asset koji ga već koristi ostaje van isečka za kameru i linije za početni ekran bez izmena. Čitajte ga u `Update`,
+jer se menja kad se telefon okrene.
+
 ### Helper metode
 
 #### `SaveProgress<T>(T progress, Action<bool> callback = null)`
