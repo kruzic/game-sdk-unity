@@ -497,7 +497,7 @@ namespace Kruzic.GameSDK
         public void SetData<T>(string key, T value, Action<bool> callback = null)
         {
             // JsonUtility writes a bare number, string or bool as "{}"
-            JToken token = value is string || typeof(T).IsPrimitive ? new JValue(value) : JsonUtility.ToJson(value);
+            JToken token = value is string || typeof(T).IsPrimitive ? (JToken)new JValue(value) : JsonUtility.ToJson(value);
             SendRawRequest("SET_USER_DATA", ProtocolJson.Write(new SetUserDataPayload { key = key, value = token }), (response) =>
             {
                 if (!response.success)
