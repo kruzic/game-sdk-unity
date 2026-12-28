@@ -451,21 +451,21 @@ namespace Kruzic.GameSDK
         /// Učitava sačuvanu vrednost za trenutnog korisnika. null znači i "ništa nije sačuvano" i
         /// "učitavanje nije uspelo"; verzija sa (data, error) ih razlikuje.
         /// </summary>
-        public void GetData<T>(string key, Action<T> callback) where T : class
+        public void GetData<T>(string key, Action<T> callback)
         {
             GetData<T>(key, (data, error) => callback?.Invoke(data));
         }
 
         /// <summary>
         /// Učitava sačuvanu vrednost za trenutnog korisnika. Kada učitavanje ne uspe, error nije null:
-        /// tada ne upisujte novi početak preko mogućeg pravog napretka. data i error su null kada ništa nije sačuvano.
+        /// tada ne upisujte novi početak preko mogućeg pravog napretka. data i error su null kada ništa nije sačuvano (0 ili false kada je T broj ili bool).
         /// </summary>
-        public void GetData<T>(string key, Action<T, string> callback) where T : class
+        public void GetData<T>(string key, Action<T, string> callback)
         {
             var payload = new GetDataPayload { key = key };
             SendRequest("GET_USER_DATA", payload, (response) =>
             {
-                T data = null;
+                T data = default(T);
                 string error = null;
                 if (!response.success)
                 {
@@ -478,7 +478,9 @@ namespace Kruzic.GameSDK
                     {
                         // SetData saves the object as JSON text, so it comes back as a JSON string
                         var json = response.data[0] == '"' ? ProtocolJson.Read<string>(response.data) : response.data;
-                        data = typeof(T) == typeof(string) ? json as T : JsonUtility.FromJson<T>(json);
+                        data = typeof(T) == typeof(string) ? (T)(object)json
+                            : typeof(T).IsPrimitive ? ProtocolJson.Read<T>(json)
+                            : JsonUtility.FromJson<T>(json);
                     }
                     catch (Exception e)
                     {
