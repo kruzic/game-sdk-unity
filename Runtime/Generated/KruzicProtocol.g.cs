@@ -521,7 +521,7 @@ namespace Kruzic.GameSDK
         public string key;
         public string title;
         public string body;
-        public float at;
+        public double at;
     }
 
     [Serializable]

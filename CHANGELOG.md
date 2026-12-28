@@ -2,6 +2,11 @@
 
 Verzija prati `@kruzic/game-sdk`: ista prva dva broja znače iste mogućnosti platforme.
 
+## 0.20.2
+
+- `GetData` čita i brojeve i `bool`: `GetData<int>("level", …)`.
+- `ScheduleReminder` prima vreme kao `double`, pa se milisekunde ne zaokružuju.
+
 ## 0.20.1
 
 - `SaveHighScore` čuva broj. Ranije je čuvao objekat, pa rezultat nije stizao na rang-listu. `GetHighScore` čita i stare zapise.

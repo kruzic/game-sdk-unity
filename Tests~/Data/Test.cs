@@ -73,6 +73,19 @@ static class DataTest
         Check(high(true, null) == "0", "no high score yet");
         Check(high(false, null) == "0 error", "failed load of the high score");
 
+        Func<bool, string, string> level = (success, data) =>
+        {
+            KruzicSDK.MockServerSendMessage = (type, id, payload) =>
+                sdk.OnMessageReceived(JsonUtility.ToJson(new SDKResponse { requestId = id, success = success, data = data, error = success ? null : "offline" }));
+            string result = null;
+            sdk.GetData<int>("level", (value, e) => result = value + (e == null ? "" : " error"));
+            return result;
+        };
+        Check(level(true, "2") == "2", "GetData<int> reads a number");
+        Check(level(true, null) == "0", "GetData<int> without a save");
+        Check(level(false, null) == "0 error", "GetData<int> after a failed load");
+        Check(level(true, "{\"level\":5}") == "0 error", "GetData<int> of an object is an error");
+
         Console.WriteLine(fails == 0 ? "ALL PASSED" : fails + " FAILED");
         Environment.Exit(fails);
     }
