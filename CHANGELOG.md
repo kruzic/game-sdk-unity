@@ -2,6 +2,13 @@
 
 Verzija prati `@kruzic/game-sdk`: ista prva dva broja znače iste mogućnosti platforme.
 
+## 0.22.0
+
+- Kružić u igri koja je posebna aplikacija na App Store-u ili Google Play-u: prijava, prijatelji, dostignuća, rang-liste i čuvanje napretka rade preko igre, sa istim pozivima kao na Kružiću. Uključuje se u **Project Settings > Kružić**.
+- `OpenPanel` otvara Kružić panel u toj aplikaciji.
+- `OnUserChanged`: igrač se prijavio ili odjavio dok igra radi.
+- `Protocol` poznaje čet u sobi.
+
 ## 0.20.4
 
 - **Kruzic > Build profil za Kružić** (Unity 6 i noviji): pravi Web build profil sa podešavanjima za Kružić. Podešavanja ostalih buildova se ne menjaju.

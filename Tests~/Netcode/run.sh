@@ -12,6 +12,6 @@ if [ ! -f "$NJ" ]; then
   (cd /tmp/kruzic-nj && unzip -q -o nj.zip 'lib/net45/*')
 fi
 # KruzicSocialPlatform needs UnityEngine.SocialPlatforms, which the stubs leave out; Netcode doesn't use it
-SRC=$(ls $R/Runtime/*.cs $R/Runtime/Generated/*.cs | grep -v KruzicSocialPlatform)
+SRC=$(ls $R/Runtime/*.cs $R/Runtime/Overlay/*.cs $R/Runtime/Generated/*.cs | grep -v KruzicSocialPlatform)
 mcs -nologo -nowarn:649,67,414 -r:"$NJ" -out:/tmp/kruzic-netcode-test.exe Stubs.cs Test.cs $SRC $R/Netcode/*.cs
 MONO_PATH=$(dirname "$NJ") mono /tmp/kruzic-netcode-test.exe
