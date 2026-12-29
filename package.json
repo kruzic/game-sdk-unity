@@ -1,8 +1,8 @@
 {
     "name": "rs.kruzic.game-sdk",
-    "version": "0.20.4",
+    "version": "0.22.0",
     "displayName": "Kružić Game SDK",
-    "description": "Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na Kružiću.",
+    "description": "Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity igre na Kružiću i u posebnim aplikacijama.",
     "unity": "2020.3",
     "dependencies": {
         "com.unity.nuget.newtonsoft-json": "3.2.1"

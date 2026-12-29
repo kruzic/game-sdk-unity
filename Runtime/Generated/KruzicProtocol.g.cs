@@ -34,6 +34,9 @@ namespace Kruzic.GameSDK
         public const string RoomsList = "ROOMS_LIST";
         public const string RoomsLeave = "ROOMS_LEAVE";
         public const string RoomsReportResult = "ROOMS_REPORT_RESULT";
+        public const string ChatSend = "CHAT_SEND";
+        public const string ChatShow = "CHAT_SHOW";
+        public const string OpenChatMenu = "OPEN_CHAT_MENU";
         public const string RequestSignIn = "REQUEST_SIGN_IN";
         public const string GetUserData = "GET_USER_DATA";
         public const string SetUserData = "SET_USER_DATA";
@@ -59,6 +62,7 @@ namespace Kruzic.GameSDK
         public const string SetAchievementProgress = "SET_ACHIEVEMENT_PROGRESS";
         public const string SubmitResult = "SUBMIT_RESULT";
         public const string OpenFriendResults = "OPEN_FRIEND_RESULTS";
+        public const string OpenPanel = "OPEN_PANEL";
     }
 
     /// <summary>Events the platform sends unasked (KruzicSDK.OnHostEvent).</summary>
@@ -74,6 +78,9 @@ namespace Kruzic.GameSDK
         public const string RoomsPlayers = "ROOMS_PLAYERS";
         public const string RoomsState = "ROOMS_STATE";
         public const string RoomsClosed = "ROOMS_CLOSED";
+        public const string ChatMessage = "CHAT_MESSAGE";
+        public const string ChatReview = "CHAT_REVIEW";
+        public const string ChatPlayerHidden = "CHAT_PLAYER_HIDDEN";
         public const string ConnectivityChanged = "CONNECTIVITY_CHANGED";
         public const string UserChanged = "USER_CHANGED";
         public const string ThemeChanged = "THEME_CHANGED";
@@ -106,6 +113,8 @@ namespace Kruzic.GameSDK
         public const string Achievements = "achievements";
         public const string SignIn = "sign-in";
         public const string FriendResults = "friend-results";
+        public const string Chat = "chat";
+        public const string Panel = "panel";
     }
 
     [Serializable]
@@ -349,6 +358,32 @@ namespace Kruzic.GameSDK
     }
 
     [Serializable]
+    public class ChatSendPayload
+    {
+        public string text;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public bool? review;
+    }
+
+    [Serializable]
+    public class ChatShowPayload
+    {
+        public string id;
+    }
+
+    [Serializable]
+    public class OpenChatMenuPayload
+    {
+        public string id;
+    }
+
+    [Serializable]
+    public class OpenChatMenuResponse
+    {
+        public bool opened;
+    }
+
+    [Serializable]
     public class RequestSignInPayload
     {
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
@@ -557,7 +592,7 @@ namespace Kruzic.GameSDK
         public int progress;
         /// <summary>ISO vreme otključavanja; `null` dok je zaključano.</summary>
         public string unlockedAt;
-        /// <summary>Procenat prijavljenih igrača igre koji ga imaju, 0-100; `null` dok niko nije igrao.</summary>
+        /// <summary>Procenat prijavljenih igrača igre koji ga imaju, 0-100; `null` dok igra nema bar 20 igrača.</summary>
         public int? percent;
     }
 
@@ -660,6 +695,19 @@ namespace Kruzic.GameSDK
     }
 
     [Serializable]
+    public class OpenPanelPayload
+    {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string tab;
+    }
+
+    [Serializable]
+    public class OpenPanelResponse
+    {
+        public bool opened;
+    }
+
+    [Serializable]
     public class JoinEvent
     {
         public string joinSecret;
@@ -696,6 +744,23 @@ namespace Kruzic.GameSDK
     public class RoomsClosedEvent
     {
         public string reason;
+    }
+
+    /// <summary>Poruka u četu sobe (`room.chat`); psovke su već sakrivene.</summary>
+    [Serializable]
+    public class ChatMessage
+    {
+        /// <summary>Za `room.chat.openMenu` i `room.chat.show`.</summary>
+        public string id;
+        /// <summary>`id` igrača koji ju je napisao.</summary>
+        public string from;
+        public string text;
+    }
+
+    [Serializable]
+    public class ChatPlayerHiddenEvent
+    {
+        public string playerId;
     }
 
     [Serializable]
@@ -958,6 +1023,34 @@ namespace Kruzic.GameSDK
             }, timeout);
         }
 
+        /// <summary>`review`: only the room's host gets it, as CHAT_REVIEW, and may CHAT_SHOW it.</summary>
+        public void ChatSend(ChatSendPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.ChatSend, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>CHAT_SHOW</summary>
+        public void ChatShow(ChatShowPayload payload, Action<string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.ChatShow, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                callback?.Invoke(r.success ? null : r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>Kružić's own sheet for one message: report it, block its author.</summary>
+        public void OpenChatMenu(OpenChatMenuPayload payload, Action<OpenChatMenuResponse, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.OpenChatMenu, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<OpenChatMenuResponse>(r.data), null);
+                else callback?.Invoke(default(OpenChatMenuResponse), r.error ?? "error");
+            }, timeout);
+        }
+
         /// <summary>REQUEST_SIGN_IN</summary>
         public void RequestSignIn(RequestSignInPayload payload, Action<SignInResult, string> callback = null, float timeout = 10f)
         {
@@ -1196,6 +1289,16 @@ namespace Kruzic.GameSDK
             {
                 if (r.success) callback?.Invoke(ProtocolJson.Read<OpenFriendResultsResponse>(r.data), null);
                 else callback?.Invoke(default(OpenFriendResultsResponse), r.error ?? "error");
+            }, timeout);
+        }
+
+        /// <summary>The Kružić panel over a game that runs as its own app; other hosts have their own menu around the game.</summary>
+        public void OpenPanel(OpenPanelPayload payload, Action<OpenPanelResponse, string> callback = null, float timeout = 10f)
+        {
+            _sdk.SendProtocolRequest(MessageTypes.OpenPanel, payload == null ? "" : ProtocolJson.Write(payload), r =>
+            {
+                if (r.success) callback?.Invoke(ProtocolJson.Read<OpenPanelResponse>(r.data), null);
+                else callback?.Invoke(default(OpenPanelResponse), r.error ?? "error");
             }, timeout);
         }
     }

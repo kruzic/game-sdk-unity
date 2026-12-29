@@ -46,6 +46,7 @@ namespace Kruzic.GameSDK
 #else
         private static void KruzicSendMessage(string type, int requestId, string payload)
         {
+            if (KruzicOverlay.Send(type, requestId, payload)) return;
             // U Editoru koristi mock server ako je registrovan
             if (MockServerSendMessage != null)
             {
@@ -77,6 +78,7 @@ namespace Kruzic.GameSDK
 
         private static void KruzicNotifyReady()
         {
+            if (KruzicOverlay.Send("GAME_READY", 0, null)) return;
             Logger.Log("[Mock] NotifyReady called");
         }
 
@@ -161,6 +163,19 @@ namespace Kruzic.GameSDK
             }
         }
 
+        // Called from the native overlay (Overlay/KruzicOverlay.cs)
+        [UnityEngine.Scripting.Preserve]
+        public void OnOverlayMessage(string json)
+        {
+            KruzicOverlay.Receive(this, json);
+        }
+
+        // The scenes start over, and with them whoever waited for these answers
+        internal void ForgetRequests()
+        {
+            _pendingRequests.Clear();
+        }
+
         // Called from JavaScript: { event, data } the platform sends unasked
         public void OnEventReceived(string jsonEvent)
         {
@@ -181,6 +196,9 @@ namespace Kruzic.GameSDK
                         break;
                     case "RESUME":
                         OnResume?.Invoke();
+                        break;
+                    case "USER_CHANGED":
+                        _onUserChanged?.Invoke(ProtocolJson.Read<UserChangedEvent>(e.data).userId);
                         break;
                     case "FRIENDS_PRESENCE_CHANGED":
                         OnFriendsPresenceChanged?.Invoke(ParseArray<FriendPresence>(e.data));
@@ -236,6 +254,21 @@ namespace Kruzic.GameSDK
 
         /// <summary>Igra je ponovo vidljiva.</summary>
         public event Action OnResume;
+
+        /// <summary>
+        /// Igrač se prijavio ili odjavio dok igra radi: ID novog igrača, ili null za gosta. Napredak je već prenet, pa
+        /// ga učitajte ponovo. Bez ovog događaja igra se pri promeni igrača pokreće ispočetka.
+        /// </summary>
+        public event Action<string> OnUserChanged
+        {
+            add
+            {
+                if (_onUserChanged == null) SendRequest("WATCH_USER", null, null);
+                _onUserChanged += value;
+            }
+            remove { _onUserChanged -= value; }
+        }
+        private Action<string> _onUserChanged;
 
         /// <summary>
         /// Status prijatelja kada se promeni, ako ga platforma sama javlja
@@ -345,6 +378,24 @@ namespace Kruzic.GameSDK
                 var data = JsonUtility.FromJson<InvitedResponse>(response.data);
                 callback?.Invoke(data?.invited ?? 0);
             }, 600f);
+        }
+
+        /// <summary>
+        /// Otvara Kružić panel preko igre koja je posebna aplikacija na App Store-u ili Google Play-u: "friends",
+        /// "achievements", "leaderboards" ili "account". Dok je otvoren stiže OnPause. Na samom Kružiću panel ne postoji i
+        /// callback dobija false, pa dugme prikažite samo ako je Supports("panel") tačno.
+        /// </summary>
+        public void OpenPanel(string tab = "friends", Action<bool> callback = null)
+        {
+            Supports("panel", (supported) =>
+            {
+                if (!supported)
+                {
+                    callback?.Invoke(false);
+                    return;
+                }
+                Protocol.OpenPanel(new OpenPanelPayload { tab = tab }, (result, error) => callback?.Invoke(error == null && result.opened));
+            });
         }
 
         /// <summary>

@@ -11,13 +11,13 @@ namespace UnityEngine {
   public class Behaviour : Component { public bool enabled = true; }
   public class MonoBehaviour : Behaviour { public static List<IEnumerator> Started = new List<IEnumerator>(); public Coroutine StartCoroutine(IEnumerator e) { Started.Add(e); return null; } }
   public class Coroutine {}
-  public class GameObject : Object { public GameObject(string n) {} public T AddComponent<T>() where T : new() { return new T(); } }
+  public class GameObject : Object { public string name = ""; public GameObject(string n) {} public T AddComponent<T>() where T : new() { return new T(); } }
   public class WaitForSecondsRealtime { public WaitForSecondsRealtime(float s) {} }
   public class TooltipAttribute : Attribute { public TooltipAttribute(string s) {} }
   public class AddComponentMenu : Attribute { public AddComponentMenu(string s) {} }
   public class SerializeField : Attribute {}
-  public static class Time { public static float realtimeSinceStartup; }
-  public static class Application { public static bool isEditor; public static string absoluteURL = ""; }
+  public static class Time { public static float realtimeSinceStartup, timeScale = 1; }
+  public static class Application { public static bool isEditor; public static string absoluteURL = ""; public static string identifier = ""; }
   public static class Debug {
     public static List<string> Logs = new List<string>();
     public static void Log(object o) { Logs.Add("" + o); }
@@ -62,6 +62,8 @@ namespace UnityEngine {
     }
   }
 }
+namespace UnityEngine.Scripting { public class PreserveAttribute : Attribute {} }
+namespace UnityEngine.SceneManagement { public static class SceneManager { public static int Loaded = -1; public static void LoadScene(int i) { Loaded = i; } } }
 namespace Unity.Netcode {
   public enum NetworkEvent { Data, Connect, Disconnect, TransportFailure, Nothing }
   public enum NetworkDelivery { Unreliable, UnreliableSequenced, Reliable, ReliableSequenced, ReliableFragmentedSequenced }

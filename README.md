@@ -10,7 +10,7 @@ Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity i
 ## Zahtevi
 
 - Unity 2020.3 ili noviji
-- WebGL build target
+- WebGL build target za Kružić; za [posebnu aplikaciju](#igra-kao-posebna-aplikacija) iOS ili Android
 - Newtonsoft.Json (`com.unity.nuget.newtonsoft-json`): Package Manager ga dodaje sam uz ovaj paket
 
 ## Instalacija
@@ -24,7 +24,7 @@ Napredak, rang-liste, dostignuća, prijatelji i sobe za više igrača za Unity i
 ### Opcija 2: Ručna instalacija
 
 1. Preuzmite ovaj repozitorijum
-2. Kopirajte folder `Runtime` u `Assets/Kruzic` svog projekta
+2. Kopirajte foldere `Runtime`, `Editor` i `Overlay~` u `Assets/Kruzic` svog projekta
 3. Dodajte paket `com.unity.nuget.newtonsoft-json` kroz Package Manager
 
 ## Brzi početak
@@ -453,6 +453,31 @@ KruzicSDK.Instance.OnHostEvent += (name, json) =>
 ```
 
 `Runtime/Generated/KruzicProtocol.g.cs` se ne menja ručno: pravi se iz `packages/game-sdk/src/protocol.ts` u repozitorijumu platforme.
+
+## Igra kao posebna aplikacija
+
+Igra koja ima i svoju aplikaciju na App Store-u ili Google Play-u koristi iste pozive kao na Kružiću. Prijava, prijatelji, dostignuća i rang-liste otvaraju se preko igre, a napredak je isti na oba mesta. Bez interneta se napredak čuva na telefonu i šalje kasnije.
+
+1. U **Project Settings > Kružić** upišite ID igre sa kontrolne table.
+2. Pošaljite na contact@kruzic.rs ID igre, Bundle ID (App Store) i package name sa SHA-1 otiskom ključa za potpisivanje (Google Play), da vam uključimo prijavu.
+3. Na [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) za App ID igre uključite **Sign in with Apple**.
+4. Napravite iOS ili Android build kao i do sada. Paket sam dodaje sve što prijavi treba.
+
+Potrebni su iOS 13 ili noviji, i Android 6 ili noviji sa target API 35 ili novijim.
+
+```csharp
+// Dugme za Kružić u meniju igre: samo tamo gde panel postoji
+KruzicSDK.Instance.Supports("panel", supported => kruzicButton.SetActive(supported));
+
+public void OnKruzicButton() => KruzicSDK.Instance.OpenPanel("leaderboards");
+```
+
+- `OpenPanel` prima `friends`, `achievements`, `leaderboards` ili `account`. Gostu prvo otvara prijavu.
+- Pozovite `Ready()` kad je igra spremna i `SetGameplayActive(true)` na početku runde: ponuda za prijavu se tada ne pojavljuje usred igre.
+- Dok je panel otvoren stiže `OnPause("menu")`, a posle njega `OnResume`.
+- Kad se igrač prijavi ili promeni nalog, stiže `OnUserChanged`: učitajte napredak ponovo. Igra koja ne koristi taj događaj vraća se na prvu scenu.
+- Sobe i pozivi za sada rade samo na Kružiću, pa pre njih proverite `Supports("rooms")`.
+- U Unity Editoru se panel ne prikazuje.
 
 ## Editor/Dev Mode
 
